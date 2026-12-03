@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
@@ -70,6 +71,7 @@ public class GameManager : MonoBehaviour
         difficulty = Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, DifficultyNames.Length - 1);
         weather    = Mathf.Clamp(PlayerPrefs.GetInt(WeatherKey, 0), 0, WeatherNames.Length - 1);
         ApplyWeather();
+        EnsureNitroControls();
 
         inMenu = startPanel != null;
         if (inMenu)
@@ -87,6 +89,52 @@ public class GameManager : MonoBehaviour
         {
             ApplyDifficulty();
         }
+    }
+
+    // Scenes built before the NOS button existed get it here, so no scene rebuild is needed.
+    private void EnsureNitroControls()
+    {
+        Text anyText = gearText != null ? gearText : speedText;
+        if (nitroBoost == null || anyText == null || anyText.canvas == null) return;
+        Transform canvas = anyText.canvas.rootCanvas.transform;
+
+        Text controls = FindChildText(canvas, "SP_Controls");
+        if (controls != null && !controls.text.Contains("SHIFT"))
+            controls.text = "N  NITRO   •   E / Q  SHIFT   •   B / SPACE  BRAKE";
+
+        if (canvas.Find("NOS") != null) return;
+
+        var btnGO = new GameObject("NOS", typeof(RectTransform));
+        btnGO.transform.SetParent(canvas, false);
+        var rt = (RectTransform)btnGO.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
+        rt.anchoredPosition = new Vector2(-170f, 10f);
+        rt.sizeDelta = new Vector2(150f, 55f);
+        btnGO.AddComponent<Image>().color = new Color(0.1f, 0.3f, 0.9f, 0.85f);
+
+        var trigger = btnGO.AddComponent<EventTrigger>();
+        var down = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+        down.callback.AddListener(_ => nitroBoost.OnNitroDown());
+        trigger.triggers.Add(down);
+        var up = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+        up.callback.AddListener(_ => nitroBoost.OnNitroUp());
+        trigger.triggers.Add(up);
+
+        var lblGO = new GameObject("Label", typeof(RectTransform));
+        lblGO.transform.SetParent(btnGO.transform, false);
+        var lblRT = (RectTransform)lblGO.transform;
+        lblRT.anchorMin = Vector2.zero; lblRT.anchorMax = Vector2.one; lblRT.sizeDelta = Vector2.zero;
+        var lbl = lblGO.AddComponent<Text>();
+        lbl.text = "NOS"; lbl.font = anyText.font; lbl.fontSize = 22; lbl.color = Color.white;
+        lbl.alignment = TextAnchor.MiddleCenter;
+        lbl.raycastTarget = false;
+    }
+
+    private static Text FindChildText(Transform root, string name)
+    {
+        foreach (var t in root.GetComponentsInChildren<Text>(true))
+            if (t.name == name) return t;
+        return null;
     }
 
     public void CycleWeather()

@@ -716,7 +716,7 @@ public class MasterAutomator
         var difficultyBtn = MakeSPButton("DifficultyButton", "RIVAL:  MEDIUM",  0.47f, new Vector2(460f, 70f), 30, menuBtnBG, out Text difficultyLbl);
         var startBtn      = MakeSPButton("StartButton",      "START RACE",      0.33f, new Vector2(460f, 90f), 40, new Color(0.1f, 0.6f, 0.15f, 1f), out Text _);
         MakeSP("SP_Hint", "W  WEATHER   •   D  RIVAL   •   ENTER  START", 0.22f, new Vector2(900f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
-        MakeSP("SP_Controls", "N  NITRO   •   B / SPACE  BRAKE", 0.17f, new Vector2(900f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
+        MakeSP("SP_Controls", "N  NITRO   •   E / Q  SHIFT   •   B / SPACE  BRAKE", 0.17f, new Vector2(900f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
         var menuBest = MakeSP("SP_Best", "", 0.09f, new Vector2(600f, 36f), 24, new Color(0.3f, 0.75f, 1f));
 
         // ── 5. MANAGERS ─────────────────────────────────────────────────────
@@ -795,6 +795,15 @@ public class MasterAutomator
 
         UnityEventTools.AddPersistentListener(MakeButton("Shift Up", new Vector2(-10f, 75f)).onClick, carPhysics.ShiftUp);
         UnityEventTools.AddPersistentListener(MakeButton("Shift Down", new Vector2(-10f, 140f)).onClick, carPhysics.ShiftDown);
+
+        // Hold-to-boost NOS button, separate from the shift buttons so both can be pressed at once.
+        var nosBtn = MakeButton("NOS", new Vector2(-170f, 10f));
+        nosBtn.GetComponent<Image>().color = new Color(0.1f, 0.3f, 0.9f, 0.85f);
+        var nosET  = nosBtn.gameObject.AddComponent<EventTrigger>();
+        var nosDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+        UnityEventTools.AddVoidPersistentListener(nosDown.callback, nitroBoost.OnNitroDown); nosET.triggers.Add(nosDown);
+        var nosUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+        UnityEventTools.AddVoidPersistentListener(nosUp.callback, nitroBoost.OnNitroUp); nosET.triggers.Add(nosUp);
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("[MasterAutomator] Scene built. Ctrl+S to save.");

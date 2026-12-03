@@ -8,11 +8,15 @@ public class NitroBoost : MonoBehaviour
     public float rechargeRate    = 8f;
     public float startingNitro   = 100f;
 
+    [Tooltip("Set by GameManager: nitro only fires while the race is running, so the countdown can't drain it.")]
+    public bool canUse = true;
+
     public bool  IsActive   => isActive;
     public float NitroLevel => nitroLevel;
 
     private float nitroLevel;
     private bool  isActive;
+    private bool  uiHeld;
     private float baseMaxVelocity;
     private float baseMaxTorque;
 
@@ -29,6 +33,10 @@ public class NitroBoost : MonoBehaviour
             baseMaxTorque   = car.maxTorque;
         }
     }
+
+    // On-screen NOS button (hold). Works alongside the shift buttons on multi-touch.
+    public void OnNitroDown() => uiHeld = true;
+    public void OnNitroUp()   => uiHeld = false;
 
     public void ActivateNitro()
     {
@@ -51,8 +59,11 @@ public class NitroBoost : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.N)) ActivateNitro();
-        if (Input.GetKeyUp(KeyCode.N))   DeactivateNitro();
+        // Held state, not key-down edges: an edge missed while clicking a shift button,
+        // or pressed before nitro was ready, no longer locks nitro out until N is re-pressed.
+        bool wanted = canUse && (uiHeld || Input.GetKey(KeyCode.N));
+        if (wanted) ActivateNitro();
+        else        DeactivateNitro();
 
         if (isActive)
         {

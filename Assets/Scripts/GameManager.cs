@@ -151,6 +151,8 @@ public class GameManager : MonoBehaviour
 
         float throttle = 0f;
 
+        if (nitroBoost != null) nitroBoost.canUse = launched && !finished;
+
         if (!launched)
         {
             countdownTimer += Time.deltaTime;
@@ -191,6 +193,13 @@ public class GameManager : MonoBehaviour
                 throttle = 1f;
             else
                 throttle = Mathf.Max(0f, Input.GetAxis("Vertical"));
+        }
+
+        if (car != null && launched && !finished)
+        {
+            // Keyboard shifting, so N (nitro) can be held while changing gear without the mouse.
+            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.RightShift)) car.ShiftUp();
+            if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.LeftControl)) car.ShiftDown();
         }
 
         if (car != null)

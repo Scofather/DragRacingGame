@@ -7,11 +7,12 @@ using UnityEditor.SceneManagement;
 
 public class MasterAutomator
 {
+    // The player drives by default: staging, launch, shifting and traction are the game.
     [MenuItem("Tools/Build Complete Drag Racing Game")]
-    public static void BuildScene() => BuildScene(autoRace: true);
+    public static void BuildScene() => BuildScene(autoRace: false);
 
-    [MenuItem("Tools/Build Complete Drag Racing Game (Manual Input)")]
-    public static void BuildSceneManual() => BuildScene(autoRace: false);
+    [MenuItem("Tools/Build Complete Drag Racing Game (Auto Demo)")]
+    public static void BuildSceneAutoDemo() => BuildScene(autoRace: true);
 
     public static void BuildScene(bool autoRace)
     {
@@ -661,7 +662,7 @@ public class MasterAutomator
         MakeFP("FP_Category", "QUARTER MILE",        0.74f, new Vector2(500f, 36f),  20, new Color(0.55f, 0.55f, 0.55f));
         var fpTimeVal = MakeFP("FP_Time",    "0.00",  0.60f, new Vector2(400f, 110f), 96, Color.yellow);
         MakeFP("FP_Suffix",   "SECONDS",             0.48f, new Vector2(400f, 34f),  22, new Color(0.65f, 0.65f, 0.65f));
-        var fpSpeed   = MakeFP("FP_Speed",   "TOP SPEED  —", 0.39f, new Vector2(500f, 36f), 24, new Color(0.85f, 0.85f, 0.85f));
+        var fpSpeed   = MakeFP("FP_Speed",   "TOP SPEED  —", 0.39f, new Vector2(900f, 36f), 24, new Color(0.85f, 0.85f, 0.85f));
         var fpRival   = MakeFP("FP_Rival",   "RIVAL  —",     0.32f, new Vector2(500f, 36f), 24, new Color(1f, 0.55f, 0.1f));
         var fpBest    = MakeFP("FP_Best",    "BEST  —",      0.25f, new Vector2(500f, 36f), 24, new Color(0.3f, 0.75f, 1f));
         MakeFP("FP_Restart",  "R  /  SPACE  •  RESTART", 0.14f, new Vector2(500f, 32f), 19, new Color(0.38f, 0.38f, 0.38f));
@@ -712,11 +713,14 @@ public class MasterAutomator
         var menuBtnBG = new Color(0.14f, 0.15f, 0.19f, 1f);
         MakeSP("SP_Title",    "DRAG RACING",  0.82f, new Vector2(900f, 110f), 92, Color.white);
         MakeSP("SP_Subtitle", "QUARTER MILE", 0.71f, new Vector2(600f, 36f),  24, accentOr);
-        var weatherBtn    = MakeSPButton("WeatherButton",    "WEATHER:  SUNNY", 0.57f, new Vector2(460f, 70f), 30, menuBtnBG, out Text weatherLbl);
-        var difficultyBtn = MakeSPButton("DifficultyButton", "RIVAL:  MEDIUM",  0.47f, new Vector2(460f, 70f), 30, menuBtnBG, out Text difficultyLbl);
-        var startBtn      = MakeSPButton("StartButton",      "START RACE",      0.33f, new Vector2(460f, 90f), 40, new Color(0.1f, 0.6f, 0.15f, 1f), out Text _);
-        MakeSP("SP_Hint", "W  WEATHER   •   D  RIVAL   •   ENTER  START", 0.22f, new Vector2(900f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
-        MakeSP("SP_Controls", "N  NITRO   •   E / Q  SHIFT   •   B / SPACE  BRAKE", 0.17f, new Vector2(900f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
+        var weatherBtn    = MakeSPButton("WeatherButton",    "WEATHER:  SUNNY", 0.63f, new Vector2(460f, 70f), 30, menuBtnBG, out Text weatherLbl);
+        var difficultyBtn = MakeSPButton("DifficultyButton", "RIVAL:  MEDIUM",  0.55f, new Vector2(460f, 70f), 30, menuBtnBG, out Text difficultyLbl);
+        var gearboxBtn    = MakeSPButton("GearboxButton",    "GEARBOX:  AUTO",  0.47f, new Vector2(460f, 70f), 30, menuBtnBG, out Text gearboxLbl);
+        var launchRpmBtn  = MakeSPButton("LaunchButton",     "LAUNCH RPM:  4,000", 0.39f, new Vector2(460f, 70f), 30, menuBtnBG, out Text launchLbl);
+        var startBtn      = MakeSPButton("StartButton",      "START RACE",      0.27f, new Vector2(460f, 90f), 40, new Color(0.1f, 0.6f, 0.15f, 1f), out Text _);
+        // GameManager lays these rows out and sets the hint texts at runtime.
+        MakeSP("SP_Hint", "", 0.185f, new Vector2(1200f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
+        MakeSP("SP_Controls", "", 0.145f, new Vector2(1200f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
         var menuBest = MakeSP("SP_Best", "", 0.09f, new Vector2(600f, 36f), 24, new Color(0.3f, 0.75f, 1f));
 
         // ── 5. MANAGERS ─────────────────────────────────────────────────────
@@ -740,10 +744,15 @@ public class MasterAutomator
         gameManager.startPanel           = startPanelGO;
         gameManager.weatherChoiceText    = weatherLbl;
         gameManager.difficultyChoiceText = difficultyLbl;
+        gameManager.gearboxChoiceText    = gearboxLbl;
+        gameManager.launchChoiceText     = launchLbl;
+        gameManager.brakeSystem          = brakeSystem;
         gameManager.menuBestText         = menuBest;
         // Persistent listeners: plain AddListener calls made in the editor are not saved with the scene
         UnityEventTools.AddPersistentListener(weatherBtn.onClick,    gameManager.CycleWeather);
         UnityEventTools.AddPersistentListener(difficultyBtn.onClick, gameManager.CycleDifficulty);
+        UnityEventTools.AddPersistentListener(gearboxBtn.onClick,    gameManager.CycleGearbox);
+        UnityEventTools.AddPersistentListener(launchRpmBtn.onClick,  gameManager.CycleLaunchRPM);
         UnityEventTools.AddPersistentListener(startBtn.onClick,      gameManager.BeginRace);
 
         var raceTimer = finishLine.AddComponent<RaceTimer>();
@@ -786,7 +795,7 @@ public class MasterAutomator
             return btn;
         }
 
-        var launchBtn = MakeButton("Launch", new Vector2(-10f, 10f));
+        var launchBtn = MakeButton("Gas", new Vector2(-10f, 10f));
         var launchET  = launchBtn.gameObject.AddComponent<EventTrigger>();
         var downE = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
         UnityEventTools.AddVoidPersistentListener(downE.callback, gameManager.OnGasPedalDown); launchET.triggers.Add(downE);
@@ -805,6 +814,15 @@ public class MasterAutomator
         var nosUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
         UnityEventTools.AddVoidPersistentListener(nosUp.callback, nitroBoost.OnNitroUp); nosET.triggers.Add(nosUp);
 
+        // Hold-to-brake: also stages the car on the line before the green.
+        var brakeBtn = MakeButton("Brake", new Vector2(-170f, 75f));
+        brakeBtn.GetComponent<Image>().color = new Color(0.6f, 0.08f, 0.05f, 0.85f);
+        var brakeET = brakeBtn.gameObject.AddComponent<EventTrigger>();
+        var brakeDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+        UnityEventTools.AddVoidPersistentListener(brakeDown.callback, brakeSystem.Brake); brakeET.triggers.Add(brakeDown);
+        var brakeUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+        UnityEventTools.AddVoidPersistentListener(brakeUp.callback, brakeSystem.Release); brakeET.triggers.Add(brakeUp);
+
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("[MasterAutomator] Scene built. Ctrl+S to save.");
     }
@@ -812,7 +830,7 @@ public class MasterAutomator
     [MenuItem("Tools/Build And Save Drag Racing Game")]
     public static void BatchBuild()
     {
-        BuildScene(autoRace: true);
+        BuildScene(autoRace: false);
         var scene = EditorSceneManager.GetActiveScene();
         EditorSceneManager.SaveScene(scene);
     }

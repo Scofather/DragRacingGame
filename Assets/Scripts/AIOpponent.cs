@@ -9,6 +9,9 @@ public class AIOpponent : MonoBehaviour
     public float reactionDelay  = 0.35f;
     public float speedBias      = 0.97f;  // <1 = easier, >1 = harder
     public float randomVariance = 0.05f;  // random speed nudge each race
+    [Range(0f, 1f)]
+    [Tooltip("Driving skill: 0 over-revs the launch, shifts early and floors it through wheelspin; 1 drives near-perfectly.")]
+    public float skill = 0.6f;
 
     [Header("Finish")]
     public float finishZ          = 402.33f;
@@ -17,12 +20,15 @@ public class AIOpponent : MonoBehaviour
     public bool  HasFinished => hasFinished;
     public float FinishTime  => finishTime;
 
+    private bool  staged;
     private bool  raceStarted;
-    private bool  accelerating;
+    private bool  launched;
     private bool  hasFinished;
     private float reactionTimer;
     private float elapsed;
     private float finishTime;
+    private float shiftRPM;
+    private float spinThrottle;
 
     private bool  baseCaptured;
     private float baseMaxVelocity;
@@ -30,10 +36,10 @@ public class AIOpponent : MonoBehaviour
 
     private void Start()
     {
-        if (!baseCaptured) Configure(speedBias, reactionDelay);
+        if (!baseCaptured) Configure(speedBias, reactionDelay, skill);
     }
 
-    public void Configure(float bias, float reaction)
+    public void Configure(float bias, float reaction, float driverSkill)
     {
         if (car == null) return;
         if (!baseCaptured)
@@ -44,10 +50,36 @@ public class AIOpponent : MonoBehaviour
         }
 
         speedBias = bias;
+        skill     = Mathf.Clamp01(driverSkill);
         float b = Mathf.Clamp(bias + Random.Range(-randomVariance, randomVariance), 0.7f, 1.2f);
         car.maxVelocity = baseMaxVelocity * b;
         car.maxTorque   = baseMaxTorque   * b;
-        reactionDelay   = Mathf.Max(0f, reaction + Random.Range(-0.12f, 0.12f));
+        reactionDelay   = Mathf.Max(0.05f, reaction + Random.Range(-0.08f, 0.08f));
+
+        // The rival shifts by hand: a skilled one near the limiter, a poor one early.
+        car.isManual = true;
+        shiftRPM     = car.maxRPM * Mathf.Lerp(0.8f, 0.96f, skill) + Random.Range(-150f, 150f);
+        // A poor driver keeps the throttle pinned through wheelspin; a good one feathers it.
+        spinThrottle = Mathf.Lerp(1f, 0.6f, skill);
+    }
+
+    /// <summary>Rolls into the beams and builds revs. Called by GameManager when the countdown starts;
+    /// call after the weather is set, since the launch RPM is picked for the grip.</summary>
+    public void Stage()
+    {
+        if (car == null) return;
+        staged = true;
+        float ideal = car.IdealLaunchRPM();
+        // Skill decides how close to the right launch RPM it gets; misses are on the high side.
+        float miss = (1f - skill) * Random.Range(800f, 2500f);
+        car.launchRPM = Mathf.Clamp(ideal + miss, 1500f, car.maxRPM - 500f);
+        car.LineLock = true;
+    }
+
+    /// <summary>Stops revving on the line, e.g. after the player's red light.</summary>
+    public void Unstage()
+    {
+        staged = false;
     }
 
     private void Update()
@@ -56,6 +88,7 @@ public class AIOpponent : MonoBehaviour
 
         if (!raceStarted)
         {
+            if (car.LineLock) car.ApplyThrottle(staged ? 1f : 0f); // revs against the two-step
             if (raceTimer.IsRacing)
             {
                 raceStarted   = true;
@@ -75,13 +108,18 @@ public class AIOpponent : MonoBehaviour
         // Own clock: the race timer stops when the player finishes, the rival may still be running.
         elapsed += Time.deltaTime;
 
-        if (!accelerating)
+        if (!launched)
         {
             reactionTimer -= Time.deltaTime;
-            if (reactionTimer <= 0f) accelerating = true;
+            if (reactionTimer <= 0f)
+            {
+                launched     = true;
+                car.LineLock = false; // dump the clutch
+            }
         }
 
-        if (accelerating) car.ApplyThrottle(1f);
+        if (launched && !car.IsShifting && car.WheelRPM >= shiftRPM) car.ShiftUp();
+        car.ApplyThrottle(car.IsSpinning ? spinThrottle : 1f);
 
         if (transform.position.z >= finishZ)
         {

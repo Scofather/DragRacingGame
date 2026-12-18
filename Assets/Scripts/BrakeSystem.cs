@@ -9,6 +9,7 @@ public class BrakeSystem : MonoBehaviour
     public bool IsBraking => isBraking;
 
     private bool isBraking;
+    private bool uiHeld;
 
     private static readonly Color LightOff = new Color(0.25f, 0f,    0f, 1f);
     private static readonly Color LightOn  = new Color(1f,    0.05f, 0f, 1f);
@@ -23,17 +24,16 @@ public class BrakeSystem : MonoBehaviour
         }
     }
 
-    public void Brake()   => isBraking = true;
-    public void Release() => isBraking = false;
+    // On-screen BRAKE button (hold). Also stages the car on the line before the green.
+    public void Brake()   => uiHeld = true;
+    public void Release() => uiHeld = false;
 
     private void Update()
     {
-        if (Input.GetKey(KeyCode.B) || Input.GetKey(KeyCode.Space))
-            isBraking = true;
-        else if (!Input.GetKey(KeyCode.B) && !Input.GetKey(KeyCode.Space))
-            isBraking = false;
+        // Held state from keys or the button; the keys alone used to overwrite the button every frame.
+        isBraking = uiHeld || Input.GetKey(KeyCode.B) || Input.GetKey(KeyCode.Space);
 
-        if (isBraking && car != null && car.velocity > 0f)
+        if (isBraking && car != null && !car.LineLock && car.velocity > 0f)
             car.velocity = Mathf.Max(0f, car.velocity - brakeForce * Time.deltaTime);
 
         Color target = isBraking ? LightOn : LightOff;

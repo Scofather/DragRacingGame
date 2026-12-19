@@ -101,6 +101,7 @@ public class GameManager : MonoBehaviour
         launchIndex = Mathf.Clamp(PlayerPrefs.GetInt(LaunchKey, 2), 0, LaunchRPMs.Length - 1);
         if (brakeSystem == null && car != null) brakeSystem = car.GetComponent<BrakeSystem>();
         if (car != null) car.Shifted += OnShifted;
+        if (raceTimer != null && raceTimer.playerCar == null) raceTimer.playerCar = car; // scenes built before the field existed
         if (rpmBar != null && rpmBar.fillRect != null)
         {
             rpmFill = rpmBar.fillRect.GetComponent<Image>();
@@ -374,8 +375,9 @@ public class GameManager : MonoBehaviour
     {
         finishShown = true;
 
-        // The rival crossing first is a loss; a lost run is not saved as a best time.
-        bool  lost    = aiOpponent != null && aiOpponent.HasFinished;
+        // The rival crossing first is a loss; a lost run is not saved as a best time. Compare the crossing
+        // times, not who was noticed first: both cars can cross in the same frame.
+        bool  lost    = aiOpponent != null && aiOpponent.HasFinished && aiOpponent.FinishTime < raceTimer.FinalTime;
         float best    = PlayerPrefs.GetFloat(BestTimeKey, 0f);
         bool  newBest = !lost && (best <= 0f || raceTimer.FinalTime < best);
         if (newBest)

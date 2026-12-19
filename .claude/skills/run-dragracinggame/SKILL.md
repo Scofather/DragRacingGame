@@ -60,6 +60,16 @@ shift and launch formulas are copied from `AIOpponent.cs`, so update `sim/Progra
 change. Rule of thumb from the current tuning: Easy is beatable on auto, Hard needs near-perfect
 manual driving.
 
+```bash
+.claude/skills/run-dragracinggame/driver.sh sim selftest
+```
+
+Turns that rule into checks, per weather, and exits 1 if one fails (`SELFTEST FAILED (n)`): the
+rivals get faster from Easy to Hard, the auto reference run beats Easy, Hard beats the auto run,
+and the feathering manual run beats Hard. Each must win by at least one 60 fps frame, since the
+sim moves in whole frames and a smaller gap is a tie. Run it after changing the difficulty tables
+in `GameManager.cs`, `AIOpponent.cs` or `DragDrivetrain.cs`.
+
 ## Run (human path)
 
 Open the folder in Unity 6000.6.2f1 → *Tools → Build Complete Drag Racing Game* → Play. *(Auto

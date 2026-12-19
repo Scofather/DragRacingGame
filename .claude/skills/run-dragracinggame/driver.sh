@@ -3,6 +3,7 @@
 #   driver.sh check            compile Assets/Scripts + Assets/Editor against Unity reference assemblies
 #   driver.sh sim run [opts]   one quarter-mile run of the real DragDrivetrain.cs (see sim/Program.cs)
 #   driver.sh sim rivals       each rival difficulty vs reference player runs, per weather
+#   driver.sh sim selftest     rival balance rules; exits 1 if one breaks
 # Builds happen in /tmp/dragracing-driver so the repo stays clean.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,5 +32,5 @@ case "${1:-}" in
     dotnet "$work/sim/out/sim.dll" "$@"
     ;;
   *)
-    sed -n '2,6p' "$0"; exit 2 ;;
+    sed -n '2,7p' "$0"; exit 2 ;;
 esac

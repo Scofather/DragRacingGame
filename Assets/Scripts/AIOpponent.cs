@@ -14,7 +14,6 @@ public class AIOpponent : MonoBehaviour
     public float skill = 0.6f;
 
     [Header("Finish")]
-    public float finishZ          = 402.33f;
     public float stopDeceleration = 40f;
 
     public bool  HasFinished => hasFinished;
@@ -25,7 +24,6 @@ public class AIOpponent : MonoBehaviour
     private bool  launched;
     private bool  hasFinished;
     private float reactionTimer;
-    private float elapsed;
     private float finishTime;
     private float shiftRPM;
     private float spinThrottle;
@@ -93,7 +91,6 @@ public class AIOpponent : MonoBehaviour
             {
                 raceStarted   = true;
                 reactionTimer = reactionDelay;
-                elapsed       = raceTimer.FinalTime;
             }
             return;
         }
@@ -104,9 +101,6 @@ public class AIOpponent : MonoBehaviour
             car.velocity = Mathf.Max(0f, car.velocity - stopDeceleration * Time.deltaTime);
             return;
         }
-
-        // Own clock: the race timer stops when the player finishes, the rival may still be running.
-        elapsed += Time.deltaTime;
 
         if (!launched)
         {
@@ -121,10 +115,11 @@ public class AIOpponent : MonoBehaviour
         if (launched && !car.IsShifting && car.WheelRPM >= shiftRPM) car.ShiftUp();
         car.ApplyThrottle(car.IsSpinning ? spinThrottle : 1f);
 
-        if (transform.position.z >= finishZ)
+        // Same line and same clock as the player's finish (RaceTimer), so the times compare fairly.
+        if (transform.position.z >= raceTimer.FinishZ)
         {
             hasFinished = true;
-            finishTime  = elapsed;
+            finishTime  = raceTimer.CrossingTime(transform.position.z, car.velocity);
         }
     }
 }

@@ -152,10 +152,8 @@ public class MasterAutomator
         finishLine.transform.localScale = new Vector3(16f, 0.02f, 1.5f);
         // Checkered finish line
         finishLine.GetComponent<Renderer>().material = Mat(Color.white);
+        // No collider: RaceTimer (added below) ends the race when a car's centre reaches this z.
         Object.DestroyImmediate(finishLine.GetComponent<Collider>());
-        var finishTrigger = finishLine.AddComponent<BoxCollider>();
-        finishTrigger.isTrigger = true;
-        finishTrigger.size = new Vector3(20f, 10f, 1f);
 
         // Checkerboard squares on finish line
         for (int i = -4; i <= 4; i++)
@@ -361,7 +359,7 @@ public class MasterAutomator
         var aiCollider = aiCar.AddComponent<BoxCollider>();
         aiCollider.center  = new Vector3(0f, 0.6f, 0f);
         aiCollider.size    = new Vector3(1.8f, 1.4f, 4.0f);
-        aiCollider.isTrigger = true; // RaceTimer ignores it: only raceTimer.playerCar stops the clock
+        aiCollider.isTrigger = true; // never blocks the player; finishes are decided by position (RaceTimer.FinishZ)
 
         var aiRb = aiCar.AddComponent<Rigidbody>();
         aiRb.isKinematic = true;
@@ -769,7 +767,6 @@ public class MasterAutomator
         var aiOpponent = aiCar.AddComponent<AIOpponent>();
         aiOpponent.car       = aiPhysics;
         aiOpponent.raceTimer = raceTimer;
-        aiOpponent.finishZ   = finishLine.transform.position.z;
 
         gameManager.aiOpponent = aiOpponent;
         gameManager.rivalText  = rivalTxt;

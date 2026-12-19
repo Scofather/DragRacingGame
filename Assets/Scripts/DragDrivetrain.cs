@@ -21,7 +21,7 @@ public sealed class DragDrivetrain
 
     // ── Tyres ──────────────────────────────────────────────────────────────
     public float tyreGrip = 1.8f;           // drag slicks on a prepped strip
-    public float gripMultiplier = 1f;       // weather: 1 sunny, 0.6 rain, 0.3 snow
+    public float gripMultiplier = 1f;       // weather: 1 sunny, 0.8 rain, 0.6 snow (WeatherSystem)
     public float spinGripFraction = 0.6f;   // a spinning tyre only pushes this share of its grip
     public float regainGripFraction = 0.9f; // drive must fall below this share of grip to hook up again
 

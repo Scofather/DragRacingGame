@@ -56,6 +56,7 @@ else if (mode == "selftest")
         Check(Faster(b.Rival[1], b.Rival[0]) && Faster(b.Rival[2], b.Rival[1]),
             $"{w}: rivals get faster with difficulty ({t(b.Rival[0])} > {t(b.Rival[1])} > {t(b.Rival[2])})");
         Check(Faster(b.Auto, b.Rival[0]), $"{w}: auto player beats EASY ({t(b.Auto)} < {t(b.Rival[0])})");
+        Check(Faster(b.Auto, b.LuckyEasy), $"{w}: auto player beats EASY on its luckiest race ({t(b.Auto)} < {t(b.LuckyEasy)})");
         Check(Faster(b.Rival[2], b.Auto), $"{w}: HARD beats the auto player ({t(b.Rival[2])} < {t(b.Auto)})");
         Check(Faster(b.Feathered, b.Rival[2]), $"{w}: the best manual driving beats HARD ({t(b.Feathered)} < {t(b.Rival[2])})");
     }
@@ -82,15 +83,19 @@ static BalanceResult Balance(float g)
     float[] bias = Arr("DifficultyBias"), react = Arr("DifficultyReaction"), skill = Arr("DifficultySkill");
     float ideal = new DragDrivetrain { gripMultiplier = g }.IdealLaunchRPM();
     float bestMenu = Math.Clamp(MathF.Round(ideal / 1000) * 1000, 2000, 6000); // menu steps
-    var rival = new float[3];
-    for (int i = 0; i < 3; i++)
+    // Mirrors AIOpponent.Configure/Stage. `miss` is the launch RPM miss draw (800..2500), `shiftJitter` the
+    // shift point's (-150..150).
+    float Rival(float b, float reaction, float s, float miss, float shiftJitter)
     {
-        // Mirrors AIOpponent.Configure/Stage, using the average launch miss.
-        float s = skill[i];
-        float aiIdeal = new DragDrivetrain { gripMultiplier = g, maxTorque = 2000 * bias[i] }.IdealLaunchRPM();
-        rival[i] = Race(g, true, 8000 * Lerp(0.8f, 0.96f, s), Math.Min(7500, aiIdeal + (1 - s) * 1650), bias[i], Lerp(1, 0.6f, s), react[i], false).Et + react[i];
+        float aiIdeal = new DragDrivetrain { gripMultiplier = g, maxTorque = 2000 * b }.IdealLaunchRPM();
+        return Race(g, true, 8000 * Lerp(0.8f, 0.96f, s) + shiftJitter, Math.Min(7500, aiIdeal + (1 - s) * miss), b, Lerp(1, 0.6f, s), reaction, false).Et + reaction;
     }
-    return new BalanceResult(ideal, rival,
+    var rival = new float[3];
+    for (int i = 0; i < 3; i++) rival[i] = Rival(bias[i], react[i], skill[i], 1650, 0); // average race
+    // AIOpponent's per-race luck all at its best: speed +randomVariance (0.05), reaction -0.08 s,
+    // smallest launch miss, latest shift point.
+    float luckyEasy = Rival(bias[0] + 0.05f, react[0] - 0.08f, skill[0], 800, 150);
+    return new BalanceResult(ideal, rival, luckyEasy,
         Race(g, false, 0, 4000, 1, 1, .30f, false).Et + .30f,
         Race(g, true, 7900, bestMenu, 1, 1, .20f, false).Et + .20f,
         Race(g, true, 7900, bestMenu, 1, 0.6f, .20f, false).Et + .20f);
@@ -128,5 +133,5 @@ static Result Race(float grip, bool manual, float shiftRpm, float launch, float 
     return new Result(t, d.velocity * 3.6f, sixty, eighth, spin, ideal, grades);
 }
 
-record BalanceResult(float Ideal, float[] Rival, float Auto, float Manual, float Feathered);
+record BalanceResult(float Ideal, float[] Rival, float LuckyEasy, float Auto, float Manual, float Feathered);
 record Result(float Et, float TrapKmh, float SixtyFt, float Eighth, float SpinTime, float Ideal, List<string> Grades);

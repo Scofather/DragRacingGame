@@ -55,8 +55,8 @@ public class GameManager : MonoBehaviour
     private const string LaunchKey     = "LaunchRPM";
 
     private static readonly string[] DifficultyNames    = { "EASY", "MEDIUM", "HARD" };
-    private static readonly float[]  DifficultyBias     = { 0.89f, 0.94f, 1.00f };
-    private static readonly float[]  DifficultyReaction = { 0.55f, 0.35f, 0.22f };
+    private static readonly float[]  DifficultyBias     = { 0.90f, 0.94f, 1.00f };
+    private static readonly float[]  DifficultyReaction = { 0.85f, 0.35f, 0.22f };
     private static readonly float[]  DifficultySkill    = { 0.15f, 0.55f, 0.90f };
     private static readonly string[] WeatherNames       = { "SUNNY", "RAIN", "SNOW" };
     private static readonly string[] GearboxNames       = { "AUTO", "MANUAL" };

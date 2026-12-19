@@ -65,8 +65,9 @@ manual driving.
 ```
 
 Turns that rule into checks, per weather, and exits 1 if one fails (`SELFTEST FAILED (n)`): the
-rivals get faster from Easy to Hard, the auto reference run beats Easy, Hard beats the auto run,
-and the feathering manual run beats Hard. Each must win by at least one 60 fps frame, since the
+rivals get faster from Easy to Hard, the auto reference run beats Easy (on an average race and on
+Easy's luckiest one: every random draw in `AIOpponent.Configure`/`Stage` at its best), Hard beats the
+auto run, and the feathering manual run beats Hard. Each must win by at least one 60 fps frame, since the
 sim moves in whole frames and a smaller gap is a tie. Run it after changing the difficulty tables
 in `GameManager.cs`, `AIOpponent.cs` or `DragDrivetrain.cs`.
 

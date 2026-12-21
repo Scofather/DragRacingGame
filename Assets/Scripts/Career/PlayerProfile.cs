@@ -50,6 +50,14 @@ public sealed class PlayerProfile
         return true;
     }
 
+    /// <summary>Drives an owned car. Refused for a car the player doesn't own.</summary>
+    public bool TrySelectCar(string carId)
+    {
+        if (!OwnedCars.Contains(carId)) return false;
+        CurrentCarId = carId;
+        return true;
+    }
+
     /// <summary>Adds a car without charging (car purchases and the starter pack) and drives it.</summary>
     public void GiveCar(CarSpec car)
     {

@@ -1,6 +1,6 @@
 ---
 name: run-dragracinggame
-description: Build-check, test and simulate the Unity drag racing game headlessly. Use when asked to run, build, compile, test or check DragRacingGame scripts, tune or verify car physics (launch RPM, wheelspin, shift timing, quarter-mile times), or balance the rival AI difficulties. The Unity editor can't run in a container, so this checks the code and simulates races instead of playing the scene.
+description: Build-check, test and simulate the Unity drag racing game headlessly. Use when asked to run, build, compile, test or check DragRacingGame scripts, tune or verify car physics (launch RPM, wheelspin, shift timing, quarter-mile times), or balance the career ladder (rivals, upgrades, cash). The Unity editor can't run in a container, so this checks the code and simulates races instead of playing the scene.
 ---
 
 This is a Unity 6 project (`ProjectSettings/ProjectVersion.txt`: 6000.6.2f1). The scene is built by
@@ -53,27 +53,6 @@ wheelspin=1.18s  shifts=Perfect,Perfect,Perfect,Perfect
 `SPIN`, `shift`).
 
 ```bash
-.claude/skills/run-dragracinggame/driver.sh sim rivals
-```
-
-Prints, per weather, each rival difficulty's quarter-mile time next to reference player runs (auto
-with a 4,000 launch; perfect manual; perfect manual plus easing off when the tyres spin). It
-reads `DifficultyBias/Reaction/Skill` from `GameManager.cs`, so it reflects edits there. The rival's
-shift and launch formulas are copied from `AIOpponent.cs`, so update `sim/Program.cs` if those
-change. Rule of thumb from the current tuning: Easy is beatable on auto, Hard needs near-perfect
-manual driving.
-
-```bash
-.claude/skills/run-dragracinggame/driver.sh sim selftest
-```
-
-Turns that rule into checks, per weather, and exits 1 if one fails (`SELFTEST FAILED (n)`): the
-rivals get faster from Easy to Hard, the auto reference run beats Easy, Hard beats the auto run,
-and the feathering manual run beats Hard. Each must win by at least one 60 fps frame, since the
-sim moves in whole frames and a smaller gap is a tie. Run it after changing the difficulty tables
-in `GameManager.cs`, `AIOpponent.cs` or `DragDrivetrain.cs`.
-
-```bash
 .claude/skills/run-dragracinggame/driver.sh sim ladder
 ```
 
@@ -81,7 +60,7 @@ The career ladder (`Assets/Scripts/Career/CatalogDefault.cs`, drivers defined at
 per rival, the races a free "good" player needs in a simulated career (spreading upgrades evenly, saving
 for each new car), the rival's average time, and win rates over 200 seeded races: the good player at
 equal upgrades, and for bosses the skilled player at equal upgrades and the good player one best
-upgrade step up. `sim selftest` also checks the design's balance rules on it: every rival cleared,
+upgrade step up. `sim selftest` checks the design's balance rules on it: every rival cleared,
 at most 5 races per normal rival, 8 per boss and 8 for the first rival after a boss, equal-upgrade
 win rate 0.45-0.70 for normal rivals, bosses <= 0.40 for the good player and >= 0.60 for the skilled
 player and for one extra upgrade, and each rival faster than the one before. After changing car,
@@ -107,8 +86,8 @@ Demo)* builds a scene that drives itself. Not possible in this container.
   (`MenuItem`, `UnityEventTools`, `EditorSceneManager`). If the builder starts using more
   `UnityEditor` API, `check` fails in `Assets/Editor` with `CS0246: The type or namespace name
   '<Name>' could not be found`. Add a stub; that is not a real error.
-- **The committed `Assets/Scenes/SampleScene.unity` is out of date.** It predates the menu, rival and
-  launch UI, and has `autoRace: 1`. Read the builder, not the scene, to learn how objects are wired.
+- **The committed `Assets/Scenes/SampleScene.unity` is out of date.** It predates the garage, rival and
+  launch UI, and has `autoRace: 1` (the demo skips the garage and never pays). Read the builder, not the scene, to learn how objects are wired.
   `GameManager` adds missing controls at runtime for old scenes.
 - **`sim` steps at a fixed 60 fps**; the game steps at the real frame rate. Times can differ by a
   frame or two from in-editor runs.

@@ -13,11 +13,6 @@ public class GameManager : MonoBehaviour
 
     [Header("Pre-Race Menu")]
     public GameObject startPanel;
-    public Text weatherChoiceText;
-    public Text difficultyChoiceText;
-    public Text gearboxChoiceText;   // created at runtime when the scene lacks it
-    public Text launchChoiceText;    // created at runtime when the scene lacks it
-    public Text menuBestText;
     public WeatherSystem weatherSystem;
 
     [Header("Countdown & Launch")]
@@ -49,16 +44,9 @@ public class GameManager : MonoBehaviour
     public float autoReaction = 0.2f;
 
     private const string BestTimeKey   = "BestQuarterMile";
-    private const string DifficultyKey = "Difficulty";
-    private const string WeatherKey    = "Weather";
     private const string GearboxKey    = "Gearbox";
     private const string LaunchKey     = "LaunchRPM";
 
-    private static readonly string[] DifficultyNames    = { "EASY", "MEDIUM", "HARD" };
-    private static readonly float[]  DifficultyBias     = { 0.89f, 0.94f, 1.00f };
-    private static readonly float[]  DifficultyReaction = { 0.55f, 0.35f, 0.22f };
-    private static readonly float[]  DifficultySkill    = { 0.15f, 0.55f, 0.90f };
-    private static readonly string[] WeatherNames       = { "SUNNY", "RAIN", "SNOW" };
     private static readonly string[] GearboxNames       = { "AUTO", "MANUAL" };
     private static readonly float[]  LaunchRPMs         = { 2000f, 3000f, 4000f, 5000f, 6000f };
 
@@ -66,8 +54,12 @@ public class GameManager : MonoBehaviour
     private static readonly Color Red    = new Color(1f, 0.25f, 0.2f);
     private static readonly Color Amber  = new Color(1f, 0.7f, 0.1f);
 
-    private int   difficulty = 1;
-    private int   weather    = 0;
+    private GarageScreen garage;
+    private RaceSetup raceSetup;
+    private RaceReward raceReward;
+    private int   perfectShifts;
+    private bool  abandoned;
+    private Text  cashEarnedText;
     private int   gearbox    = 0;
     private int   launchIndex = 2;
     private bool  inMenu;
@@ -96,8 +88,6 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
-        difficulty  = Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, DifficultyNames.Length - 1);
-        weather     = Mathf.Clamp(PlayerPrefs.GetInt(WeatherKey, 0), 0, WeatherNames.Length - 1);
         gearbox     = Mathf.Clamp(PlayerPrefs.GetInt(GearboxKey, 0), 0, GearboxNames.Length - 1);
         launchIndex = Mathf.Clamp(PlayerPrefs.GetInt(LaunchKey, 2), 0, LaunchRPMs.Length - 1);
         if (brakeSystem == null && car != null) brakeSystem = car.GetComponent<BrakeSystem>();
@@ -112,25 +102,20 @@ public class GameManager : MonoBehaviour
         // Older scenes sized these for shorter lines; let the longer text run past the box rather than wrap away.
         if (finishSpeedText != null) finishSpeedText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-        ApplyWeather();
         EnsureHudControls();
-        EnsureMenuControls();
+        EnsureFinishControls();
 
-        inMenu = startPanel != null;
-        if (inMenu)
+        // Scenes from before the career have a start menu; the garage replaces it.
+        if (startPanel != null) startPanel.SetActive(false);
+        Canvas canvas = speedText != null ? speedText.canvas.rootCanvas : null;
+        if (!autoRace && canvas != null)
         {
-            startPanel.SetActive(true);
-            if (countdownText != null) countdownText.gameObject.SetActive(false);
-            if (menuBestText != null)
-            {
-                float best = PlayerPrefs.GetFloat(BestTimeKey, 0f);
-                menuBestText.text = best > 0f ? string.Format("BEST   {0:F2}s", best) : "";
-            }
-            RefreshMenu();
+            garage = GarageScreen.Create(canvas, speedText.font, this);
+            OpenGarage();
         }
         else
         {
-            StartCountdown();
+            BeginCareerRace(ProfileStore.Session.NextRivalIndex);
         }
     }
 
@@ -139,77 +124,107 @@ public class GameManager : MonoBehaviour
         if (car != null) car.Shifted -= OnShifted;
     }
 
-    // ── Menu ───────────────────────────────────────────────────────────────
+    // ── Garage and career ──────────────────────────────────────────────────
 
-    public void CycleWeather()
-    {
-        if (!inMenu) return;
-        weather = (weather + 1) % WeatherNames.Length;
-        ApplyWeather();
-        RefreshMenu();
-    }
+    public string GearboxLabel => GearboxNames[gearbox];
+    public string LaunchLabel  => LaunchRPMs[launchIndex].ToString("N0");
+    public GarageScreen Garage => garage;
+    public RaceReward LastReward => raceReward;
 
-    public void CycleDifficulty()
+    public static string RivalBestKey(RivalSpec rival) => "RivalBest." + rival.Id;
+
+    private void OpenGarage()
     {
-        if (!inMenu) return;
-        difficulty = (difficulty + 1) % DifficultyNames.Length;
-        RefreshMenu();
+        inMenu = true;
+        if (countdownText != null) countdownText.gameObject.SetActive(false);
+        garage.Show();
     }
 
     public void CycleGearbox()
     {
         if (!inMenu) return;
         gearbox = (gearbox + 1) % GearboxNames.Length;
-        RefreshMenu();
+        PlayerPrefs.SetInt(GearboxKey, gearbox);
     }
 
     public void CycleLaunchRPM()
     {
         if (!inMenu) return;
         launchIndex = (launchIndex + 1) % LaunchRPMs.Length;
-        RefreshMenu();
+        PlayerPrefs.SetInt(LaunchKey, launchIndex);
     }
 
-    public void BeginRace()
+    /// <summary>Called by the garage's RACE button.</summary>
+    public void StartCareerRace(int rivalIndex)
     {
         if (!inMenu) return;
         inMenu = false;
-        startPanel.SetActive(false);
-        PlayerPrefs.SetInt(DifficultyKey, difficulty);
-        PlayerPrefs.SetInt(WeatherKey, weather);
-        PlayerPrefs.SetInt(GearboxKey, gearbox);
-        PlayerPrefs.SetInt(LaunchKey, launchIndex);
         PlayerPrefs.Save();
-        StartCountdown();
+        garage.Hide();
+        BeginCareerRace(rivalIndex);
     }
 
-    private void StartCountdown()
+    private void BeginCareerRace(int rivalIndex)
     {
+        raceSetup = ProfileStore.Session.StartRace(rivalIndex);
+        ApplyWeather(raceSetup.WeatherGrip);
         if (car != null)
         {
+            car.ApplyStats(raceSetup.Player);
             car.isManual  = gearbox == 1 && !autoRace;
             car.launchRPM = autoRace ? car.IdealLaunchRPM() : LaunchRPMs[launchIndex];
         }
+        if (nitroBoost != null) nitroBoost.ApplyStats(raceSetup.Player);
         if (aiOpponent != null)
         {
-            aiOpponent.Configure(DifficultyBias[difficulty], DifficultyReaction[difficulty], DifficultySkill[difficulty]);
+            aiOpponent.ConfigureRival(raceSetup.Rival, raceSetup.RivalReaction, raceSetup.RivalSkill);
             aiOpponent.Stage();
         }
     }
 
-    private void ApplyWeather()
+    // The demo (autoRace) races for show and never pays or moves the ladder.
+    private void FinishCareerRace(bool won)
     {
-        if (weatherSystem == null) return;
-        weatherSystem.currentWeather = (WeatherSystem.WeatherType)weather;
-        weatherSystem.Refresh(); // now, so launch RPMs picked this frame see the new grip
+        var session = ProfileStore.Session;
+        if (autoRace || !session.RaceInProgress) return;
+        raceReward = session.FinishRace(won, perfectShifts);
+        ProfileStore.Save();
+        if (cashEarnedText != null)
+        {
+            cashEarnedText.gameObject.SetActive(true);
+            cashEarnedText.text = "+ $" + raceReward.Cash.ToString("N0") + (raceReward.BeatBoss ? "   •   BOSS BEATEN!" : "");
+        }
     }
 
-    private void RefreshMenu()
+    /// <summary>Back to the garage: the scene reloads so every car and timer starts clean.</summary>
+    public void ReturnToGarage()
     {
-        if (weatherChoiceText != null)    weatherChoiceText.text    = "WEATHER:  " + WeatherNames[weather];
-        if (difficultyChoiceText != null) difficultyChoiceText.text = "RIVAL:  " + DifficultyNames[difficulty];
-        if (gearboxChoiceText != null)    gearboxChoiceText.text    = "GEARBOX:  " + GearboxNames[gearbox];
-        if (launchChoiceText != null)     launchChoiceText.text     = string.Format("LAUNCH RPM:  {0:N0}", LaunchRPMs[launchIndex]);
+        ProfileStore.Session.AbandonRace(); // no-op once the race is finished
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    // Backgrounding mid-race (a call, the home button) abandons it: no reward and no penalty.
+    private void OnApplicationPause(bool paused)
+    {
+        var session = ProfileStore.Session;
+        if (paused && session.RaceInProgress && !inMenu)
+        {
+            session.AbandonRace();
+            abandoned = true;
+        }
+        else if (!paused && abandoned)
+        {
+            ReturnToGarage();
+        }
+    }
+
+    private void ApplyWeather(float grip)
+    {
+        if (weatherSystem == null) return;
+        weatherSystem.currentWeather = grip >= 0.95f ? WeatherSystem.WeatherType.Sunny
+                                     : grip >= 0.7f  ? WeatherSystem.WeatherType.Rain
+                                                     : WeatherSystem.WeatherType.Snow;
+        weatherSystem.Refresh(); // now, so launch RPMs picked this frame see the new grip
     }
 
     // ── Race loop ──────────────────────────────────────────────────────────
@@ -219,20 +234,14 @@ public class GameManager : MonoBehaviour
         if (inMenu)
         {
             SetShiftButtonsVisible(false);
-            if (Input.GetKeyDown(KeyCode.W)) CycleWeather();
-            if (Input.GetKeyDown(KeyCode.D)) CycleDifficulty();
-            if (Input.GetKeyDown(KeyCode.T)) CycleGearbox();
-            if (Input.GetKeyDown(KeyCode.L)) CycleLaunchRPM();
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
-                BeginRace();
             return;
         }
 
         bool finished = raceTimer != null && raceTimer.IsFinished;
         bool over     = finished || fouled;
 
-        if (over && (Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.Space)))
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        if (over && finishShown && (Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.Space)))
+            ReturnToGarage();
 
         if (nitroBoost != null) nitroBoost.canUse = carMoved && !over;
         SetShiftButtonsVisible(car != null && car.isManual && !over);
@@ -314,6 +323,7 @@ public class GameManager : MonoBehaviour
         {
             rivalTimeShown = true;
             finishRivalText.text = string.Format("RIVAL   {0:F2}s", aiOpponent.FinishTime);
+            RecordRivalTime(aiOpponent.FinishTime);
         }
     }
 
@@ -352,6 +362,7 @@ public class GameManager : MonoBehaviour
     private void Foul()
     {
         fouled = true;
+        FinishCareerRace(false);
         if (aiOpponent != null) aiOpponent.Unstage();
         if (countdownText != null) countdownText.gameObject.SetActive(false);
 
@@ -383,6 +394,7 @@ public class GameManager : MonoBehaviour
         bool  lost    = aiOpponent != null && aiOpponent.HasFinished && aiOpponent.FinishTime < raceTimer.FinalTime;
         float best    = PlayerPrefs.GetFloat(BestTimeKey, 0f);
         bool  newBest = !lost && (best <= 0f || raceTimer.FinalTime < best);
+        FinishCareerRace(!lost);
         if (newBest)
         {
             PlayerPrefs.SetFloat(BestTimeKey, raceTimer.FinalTime);
@@ -442,6 +454,7 @@ public class GameManager : MonoBehaviour
 
     private void OnShifted(ShiftGrade grade)
     {
+        if (grade == ShiftGrade.Perfect) perfectShifts++;
         switch (grade)
         {
             case ShiftGrade.Perfect: Flash("PERFECT SHIFT", Green, 0.9f); break;
@@ -562,54 +575,39 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private void EnsureMenuControls()
+    // The finish panel is left by tapping it (phones have no R key) and shows the cash a race paid.
+    private void EnsureFinishControls()
     {
-        if (startPanel == null) return;
-        Transform panel = startPanel.transform;
+        if (finishPanel == null) return;
+        // Not ?? : a missing component is a Unity "fake null" that ?? doesn't see.
+        var tap = finishPanel.GetComponent<Button>();
+        if (tap == null) tap = finishPanel.AddComponent<Button>();
+        tap.transition = Selectable.Transition.None;
+        tap.onClick.AddListener(() => { if (finishShown) ReturnToGarage(); });
 
-        Button template = difficultyChoiceText != null ? difficultyChoiceText.GetComponentInParent<Button>(true) : null;
-        if (template != null)
-        {
-            if (gearboxChoiceText == null) gearboxChoiceText = CloneMenuButton(template, "GearboxButton", CycleGearbox);
-            if (launchChoiceText == null)  launchChoiceText  = CloneMenuButton(template, "LaunchButton", CycleLaunchRPM);
-        }
+        Text hint = FindChildText(finishPanel.transform, "FP_Restart");
+        if (hint != null) hint.text = "TAP  TO  CONTINUE";
 
-        SetMenuY(panel, "WeatherButton",    0.63f);
-        SetMenuY(panel, "DifficultyButton", 0.55f);
-        SetMenuY(panel, "GearboxButton",    0.47f);
-        SetMenuY(panel, "LaunchButton",     0.39f);
-        SetMenuY(panel, "StartButton",      0.27f);
-        SetMenuY(panel, "SP_Hint",          0.185f);
-        SetMenuY(panel, "SP_Controls",      0.145f);
-        SetMenuY(panel, "SP_Best",          0.08f);
-
-        Text hint = FindChildText(panel, "SP_Hint");
-        if (hint != null) hint.horizontalOverflow = HorizontalWrapMode.Overflow;
-        if (hint != null) hint.text = "W  WEATHER   •   D  RIVAL   •   T  GEARBOX   •   L  LAUNCH RPM   •   ENTER  START";
-        Text controls = FindChildText(panel, "SP_Controls");
-        if (controls != null) controls.horizontalOverflow = HorizontalWrapMode.Overflow;
-        if (controls != null)
-            controls.text = "HOLD BRAKE (B / SPACE) + GAS TO STAGE, RELEASE ON GREEN   •   E / Q  SHIFT   •   N  NITRO";
-    }
-
-    private Text CloneMenuButton(Button template, string name, UnityEngine.Events.UnityAction onClick)
-    {
+        Text template = finishBestText != null ? finishBestText : finishTimeText;
+        if (template == null) return;
         var go = Instantiate(template.gameObject, template.transform.parent);
-        go.name = name;
-        var btn = go.GetComponent<Button>();
-        btn.onClick = new Button.ButtonClickedEvent(); // drop the template's persistent listener
-        btn.onClick.AddListener(onClick);
-        return go.GetComponentInChildren<Text>(true);
+        go.name = "FP_Cash";
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.2f);
+        rt.anchoredPosition = Vector2.zero;
+        cashEarnedText = go.GetComponent<Text>();
+        cashEarnedText.color = Amber;
+        cashEarnedText.fontSize = 34;
+        cashEarnedText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        go.SetActive(false);
     }
 
-    private static void SetMenuY(Transform panel, string name, float y)
+    private void RecordRivalTime(float time)
     {
-        var rt = panel.Find(name) as RectTransform;
-        if (rt == null) return;
-        rt.anchorMin = new Vector2(rt.anchorMin.x, y);
-        rt.anchorMax = new Vector2(rt.anchorMax.x, y);
-        rt.pivot     = new Vector2(rt.pivot.x, y);
-        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, 0f);
+        if (raceSetup == null) return;
+        string key = RivalBestKey(raceSetup.RivalSpec);
+        float best = PlayerPrefs.GetFloat(key, 0f);
+        if (best <= 0f || time < best) PlayerPrefs.SetFloat(key, time);
     }
 
     private static void MakeHoldButton(Transform canvas, string name, Vector2 pos, Color color, Font font,

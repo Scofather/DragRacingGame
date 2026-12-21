@@ -107,4 +107,21 @@ public class ProfileTests
 
     [Test]
     public void PerfectShiftsAddBonus() => Assert.That(Payouts.For(Rival(900), 1, true, 3), Is.EqualTo(1050));
+
+    [Test]
+    public void SelectOwnedCarSwitchesCurrentCar()
+    {
+        var p = PlayerProfile.NewGame(Starter);
+        p.GiveCar(Tier1);
+        Assert.That(p.TrySelectCar("starter"), Is.True);
+        Assert.That(p.CurrentCarId, Is.EqualTo("starter"));
+    }
+
+    [Test]
+    public void SelectCarNotOwnedIsRefused()
+    {
+        var p = PlayerProfile.NewGame(Starter);
+        Assert.That(p.TrySelectCar("t1"), Is.False);
+        Assert.That(p.CurrentCarId, Is.EqualTo("starter"));
+    }
 }

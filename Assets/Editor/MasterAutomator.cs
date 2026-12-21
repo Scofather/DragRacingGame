@@ -663,63 +663,10 @@ public class MasterAutomator
         var fpSpeed   = MakeFP("FP_Speed",   "TOP SPEED  —", 0.39f, new Vector2(900f, 36f), 24, new Color(0.85f, 0.85f, 0.85f));
         var fpRival   = MakeFP("FP_Rival",   "RIVAL  —",     0.32f, new Vector2(500f, 36f), 24, new Color(1f, 0.55f, 0.1f));
         var fpBest    = MakeFP("FP_Best",    "BEST  —",      0.25f, new Vector2(500f, 36f), 24, new Color(0.3f, 0.75f, 1f));
-        MakeFP("FP_Restart",  "R  /  SPACE  •  RESTART", 0.14f, new Vector2(500f, 32f), 19, new Color(0.38f, 0.38f, 0.38f));
+        MakeFP("FP_Restart",  "TAP  TO  CONTINUE", 0.14f, new Vector2(500f, 32f), 19, new Color(0.38f, 0.38f, 0.38f));
         finishPanelGO.SetActive(false);
 
-        // ── Start Panel (pre-race menu)
-        var startPanelGO = new GameObject("Start Panel");
-        startPanelGO.transform.SetParent(canvasGO.transform, false);
-        var spRT = startPanelGO.AddComponent<RectTransform>();
-        spRT.anchorMin = Vector2.zero; spRT.anchorMax = Vector2.one;
-        spRT.sizeDelta = Vector2.zero; spRT.anchoredPosition = Vector2.zero;
-        startPanelGO.AddComponent<Image>().color = new Color(0.02f, 0.02f, 0.04f, 0.9f);
-
-        Text MakeSP(string name, string txt, float ay, Vector2 size, int fs, Color col)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(startPanelGO.transform, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, ay);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = size;
-            var t = go.AddComponent<Text>();
-            t.text = txt; t.font = font; t.fontSize = fs; t.color = col;
-            t.alignment = TextAnchor.MiddleCenter;
-            t.raycastTarget = false;
-            return t;
-        }
-
-        Button MakeSPButton(string name, string label, float ay, Vector2 size, int fs, Color bg, out Text labelText)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(startPanelGO.transform, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, ay);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = size;
-            go.AddComponent<Image>().color = bg;
-            var btn = go.AddComponent<Button>();
-            var lblGO = new GameObject("Label"); lblGO.transform.SetParent(go.transform, false);
-            var lblRT = lblGO.AddComponent<RectTransform>();
-            lblRT.anchorMin = Vector2.zero; lblRT.anchorMax = Vector2.one; lblRT.sizeDelta = Vector2.zero;
-            labelText = lblGO.AddComponent<Text>();
-            labelText.text = label; labelText.font = font; labelText.fontSize = fs; labelText.color = Color.white;
-            labelText.alignment = TextAnchor.MiddleCenter;
-            return btn;
-        }
-
-        var menuBtnBG = new Color(0.14f, 0.15f, 0.19f, 1f);
-        MakeSP("SP_Title",    "DRAG RACING",  0.82f, new Vector2(900f, 110f), 92, Color.white);
-        MakeSP("SP_Subtitle", "QUARTER MILE", 0.71f, new Vector2(600f, 36f),  24, accentOr);
-        var weatherBtn    = MakeSPButton("WeatherButton",    "WEATHER:  SUNNY", 0.63f, new Vector2(460f, 70f), 30, menuBtnBG, out Text weatherLbl);
-        var difficultyBtn = MakeSPButton("DifficultyButton", "RIVAL:  MEDIUM",  0.55f, new Vector2(460f, 70f), 30, menuBtnBG, out Text difficultyLbl);
-        var gearboxBtn    = MakeSPButton("GearboxButton",    "GEARBOX:  AUTO",  0.47f, new Vector2(460f, 70f), 30, menuBtnBG, out Text gearboxLbl);
-        var launchRpmBtn  = MakeSPButton("LaunchButton",     "LAUNCH RPM:  4,000", 0.39f, new Vector2(460f, 70f), 30, menuBtnBG, out Text launchLbl);
-        var startBtn      = MakeSPButton("StartButton",      "START RACE",      0.27f, new Vector2(460f, 90f), 40, new Color(0.1f, 0.6f, 0.15f, 1f), out Text _);
-        // GameManager lays these rows out and sets the hint texts at runtime.
-        MakeSP("SP_Hint", "", 0.185f, new Vector2(1200f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
-        MakeSP("SP_Controls", "", 0.145f, new Vector2(1200f, 30f), 18, new Color(0.45f, 0.45f, 0.45f));
-        var menuBest = MakeSP("SP_Best", "", 0.09f, new Vector2(600f, 36f), 24, new Color(0.3f, 0.75f, 1f));
+        // The garage (GarageScreen) is the pre-race screen; GameManager builds it at runtime.
 
         // ── 5. MANAGERS ─────────────────────────────────────────────────────
         var gameManagerGO = new GameObject("Game Manager");
@@ -739,19 +686,7 @@ public class MasterAutomator
         weatherSystem.snow = snowPS;
 
         gameManager.weatherSystem        = weatherSystem;
-        gameManager.startPanel           = startPanelGO;
-        gameManager.weatherChoiceText    = weatherLbl;
-        gameManager.difficultyChoiceText = difficultyLbl;
-        gameManager.gearboxChoiceText    = gearboxLbl;
-        gameManager.launchChoiceText     = launchLbl;
         gameManager.brakeSystem          = brakeSystem;
-        gameManager.menuBestText         = menuBest;
-        // Persistent listeners: plain AddListener calls made in the editor are not saved with the scene
-        UnityEventTools.AddPersistentListener(weatherBtn.onClick,    gameManager.CycleWeather);
-        UnityEventTools.AddPersistentListener(difficultyBtn.onClick, gameManager.CycleDifficulty);
-        UnityEventTools.AddPersistentListener(gearboxBtn.onClick,    gameManager.CycleGearbox);
-        UnityEventTools.AddPersistentListener(launchRpmBtn.onClick,  gameManager.CycleLaunchRPM);
-        UnityEventTools.AddPersistentListener(startBtn.onClick,      gameManager.BeginRace);
 
         var raceTimer = finishLine.AddComponent<RaceTimer>();
         raceTimer.timerText      = timerText;

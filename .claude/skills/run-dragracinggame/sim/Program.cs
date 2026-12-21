@@ -2,16 +2,13 @@
 // CarPhysics steps it in the game. Usage (via driver.sh):
 //   sim run [--weather sunny|rain|snow] [--gearbox auto|manual] [--launch 4000] [--shift 7900]
 //           [--lift 1.0] [--reaction 0.25] [--bias 1.0] [--trace]
-//   sim rivals     each rival difficulty vs reference player runs, per weather
-//   sim selftest   checks the rival balance rules below and the career ladder's (Ladder.cs); exits 1 if one breaks
+//   sim selftest   checks the career ladder's balance rules (Ladder.cs); exits 1 if one breaks
 //   sim ladder     the career ladder: races each rung takes a free good player, and win rates (Ladder.cs)
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 const float QuarterMile = 402.33f, Dt = 1f / 60f;
 var grips = new Dictionary<string, float> { ["sunny"] = 1f, ["rain"] = 0.8f, ["snow"] = 0.6f }; // WeatherSystem.cs
 var inv = CultureInfo.InvariantCulture;
-string[] Names = { "EASY", "MEDIUM", "HARD" };
 
 var argv = args.ToList();
 string Opt(string name, string def) { int i = argv.IndexOf("--" + name); return i >= 0 && i + 1 < argv.Count ? argv[i + 1] : def; }
@@ -27,42 +24,17 @@ if (mode == "run")
     Console.WriteLine($"reaction={F("reaction", 0.25f):F3}s  60ft={r.SixtyFt:F3}s  eighth={r.Eighth:F2}s  ET={r.Et:F2}s  total={r.Et + F("reaction", 0.25f):F2}s  trap={r.TrapKmh:F0}km/h");
     Console.WriteLine($"wheelspin={r.SpinTime:F2}s  shifts={string.Join(",", r.Grades)}");
 }
-else if (mode == "rivals")
-{
-    foreach (var (w, g) in grips)
-    {
-        var b = Balance(g);
-        Console.WriteLine($"== {w} (ideal launch {b.Ideal})");
-        for (int i = 0; i < 3; i++) Console.WriteLine($"  rival {Names[i],-6}            {b.Rival[i]:F2}s");
-        Console.WriteLine($"  player auto, launch 4000, RT .30   {b.Auto:F2}s");
-        Console.WriteLine($"  player manual perfect, RT .20      {b.Manual:F2}s");
-        Console.WriteLine($"  ...and feathering wheelspin        {b.Feathered:F2}s");
-    }
-}
 else if (mode == "ladder")
 {
     Ladder.Print(Catalog.Default);
 }
 else if (mode == "selftest")
 {
-    // The tuning promise (SKILL.md): Easy is beatable on auto, Hard needs near-perfect manual driving.
-    // "Faster" means by at least one 60 fps frame: the sim moves in whole frames, so a smaller gap is a tie.
     int failed = 0;
-    bool Faster(float a, float b) => a <= b - Dt + 1e-4f;
     void Check(bool ok, string what)
     {
         Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {what}");
         if (!ok) failed++;
-    }
-    foreach (var (w, g) in grips)
-    {
-        var b = Balance(g);
-        string t(float x) => x.ToString("F3", inv);
-        Check(Faster(b.Rival[1], b.Rival[0]) && Faster(b.Rival[2], b.Rival[1]),
-            $"{w}: rivals get faster with difficulty ({t(b.Rival[0])} > {t(b.Rival[1])} > {t(b.Rival[2])})");
-        Check(Faster(b.Auto, b.Rival[0]), $"{w}: auto player beats EASY ({t(b.Auto)} < {t(b.Rival[0])})");
-        Check(Faster(b.Rival[2], b.Auto), $"{w}: HARD beats the auto player ({t(b.Rival[2])} < {t(b.Auto)})");
-        Check(Faster(b.Feathered, b.Rival[2]), $"{w}: the best manual driving beats HARD ({t(b.Feathered)} < {t(b.Rival[2])})");
     }
     Ladder.Check(Catalog.Default, Check);
     Console.WriteLine(failed == 0 ? "SELFTEST OK" : $"SELFTEST FAILED ({failed})");
@@ -70,37 +42,10 @@ else if (mode == "selftest")
 }
 else
 {
-    Console.Error.WriteLine("usage: sim run [options] | sim rivals | sim ladder | sim selftest");
+    Console.Error.WriteLine("usage: sim run [options] | sim ladder | sim selftest");
     return 2;
 }
 return 0;
-
-static float Lerp(float a, float b, float t) => a + (b - a) * t;
-
-// Total times (reaction + ET) for each rival difficulty and the reference player runs at grip `g`.
-// Difficulty tables are read from GameManager.cs so this stays in step with the game.
-static BalanceResult Balance(float g)
-{
-    var inv = CultureInfo.InvariantCulture;
-    string gm = File.ReadAllText(Path.Combine(Environment.GetEnvironmentVariable("REPO") ?? ".", "Assets/Scripts/GameManager.cs"));
-    float[] Arr(string name) => Regex.Match(gm, name + @"\s*=\s*\{([^}]*)\}").Groups[1].Value
-        .Split(',').Select(s => float.Parse(s.Trim().TrimEnd('f'), inv)).ToArray();
-    float[] bias = Arr("DifficultyBias"), react = Arr("DifficultyReaction"), skill = Arr("DifficultySkill");
-    float ideal = new DragDrivetrain { gripMultiplier = g }.IdealLaunchRPM();
-    float bestMenu = Math.Clamp(MathF.Round(ideal / 1000) * 1000, 2000, 6000); // menu steps
-    var rival = new float[3];
-    for (int i = 0; i < 3; i++)
-    {
-        // Mirrors AIOpponent.Configure/Stage, using the average launch miss.
-        float s = skill[i];
-        float aiIdeal = new DragDrivetrain { gripMultiplier = g, maxTorque = 2000 * bias[i] }.IdealLaunchRPM();
-        rival[i] = Race(g, true, 8000 * Lerp(0.8f, 0.96f, s), Math.Min(7500, aiIdeal + (1 - s) * 1650), bias[i], Lerp(1, 0.6f, s), react[i], false).Et + react[i];
-    }
-    return new BalanceResult(ideal, rival,
-        Race(g, false, 0, 4000, 1, 1, .30f, false).Et + .30f,
-        Race(g, true, 7900, bestMenu, 1, 1, .20f, false).Et + .20f,
-        Race(g, true, 7900, bestMenu, 1, 0.6f, .20f, false).Et + .20f);
-}
 
 static Result Race(float grip, bool manual, float shiftRpm, float launch, float bias, float lift, float reaction, bool trace)
 {
@@ -134,5 +79,4 @@ static Result Race(float grip, bool manual, float shiftRpm, float launch, float 
     return new Result(t, d.velocity * 3.6f, sixty, eighth, spin, ideal, grades);
 }
 
-record BalanceResult(float Ideal, float[] Rival, float Auto, float Manual, float Feathered);
 record Result(float Et, float TrapKmh, float SixtyFt, float Eighth, float SpinTime, float Ideal, List<string> Grades);

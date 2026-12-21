@@ -9,6 +9,7 @@ public class ShopPanel : MonoBehaviour
     private GarageScreen garage;
     private readonly List<GameObject> rows = new List<GameObject>();
     private Text status;
+    private bool busy;   // a buy or restore is waiting for the store
 
     public static ShopPanel Create(GarageScreen garage)
     {
@@ -64,9 +65,13 @@ public class ShopPanel : MonoBehaviour
 
     private void Buy(string productId)
     {
+        if (busy) return;
+        busy = true;
         status.text = "...";
         Purchases.Service.Buy(productId, ok =>
         {
+            busy = false;
+            if (this == null) return; // the scene reloaded while the store was open
             status.text = ok ? "THANK YOU!" : "PURCHASE NOT COMPLETED";
             Rebuild();
         });
@@ -74,9 +79,13 @@ public class ShopPanel : MonoBehaviour
 
     private void Restore()
     {
+        if (busy) return;
+        busy = true;
         status.text = "...";
         Purchases.Service.Restore(ok =>
         {
+            busy = false;
+            if (this == null) return;
             status.text = ok ? "PURCHASES RESTORED" : "COULD NOT RESTORE RIGHT NOW";
             Rebuild();
         });

@@ -25,6 +25,7 @@ public static class ProfileCodec
         Line("starter", p.StarterPackBought ? "1" : "0");
         Line("sessions", p.Sessions.ToString(Inv));
         Line("since", p.RacesSinceInterstitial.ToString(Inv));
+        Line("nitro", p.NitroBonusNextRace ? "1" : "0");
         foreach (string tx in p.FulfilledTransactions) Line("tx", tx);
         string body = sb.ToString();
         return body + "sum=" + Checksum(body) + "\n";
@@ -59,6 +60,7 @@ public static class ProfileCodec
                 case "starter":  p.StarterPackBought = value == "1"; break;
                 case "sessions": if (!Int(value, out p.Sessions)) return false; break;
                 case "since":    if (!Int(value, out p.RacesSinceInterstitial)) return false; break;
+                case "nitro":    p.NitroBonusNextRace = value == "1"; break;
                 case "tx":       p.FulfilledTransactions.Add(value); break;
                 default:
                     if (key.StartsWith("lv.", StringComparison.Ordinal))

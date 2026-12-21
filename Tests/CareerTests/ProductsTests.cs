@@ -14,6 +14,27 @@ public class ProductsTests
     }
 
     [Test]
+    public void EmptyTransactionIdIsRefusedAndNotRecorded()
+    {
+        var c = C; var p = NewP(c);
+        Assert.That(Products.Fulfill(Products.CashSmall, "", false, p, c), Is.False);
+        Assert.That(Products.Fulfill(Products.CashSmall, null, false, p, c), Is.False);
+        Assert.That(p.Cash, Is.EqualTo(0));
+        Assert.That(p.FulfilledTransactions, Is.Empty);
+    }
+
+    [Test]
+    public void TransactionKeyFallsBackToTheReceipt()
+    {
+        Assert.That(Products.TransactionKey("GPA.1", "r"), Is.EqualTo("GPA.1"));
+        string a = Products.TransactionKey("", "receipt-a"), b = Products.TransactionKey(null, "receipt-b");
+        Assert.That(a, Is.Not.Empty);
+        Assert.That(a, Is.Not.EqualTo(b));
+        Assert.That(Products.TransactionKey("", "receipt-a"), Is.EqualTo(a));
+        Assert.That(Products.TransactionKey("", ""), Is.Null);
+    }
+
+    [Test]
     public void SameTransactionTwiceGrantsOnce()
     {
         var c = C; var p = NewP(c);

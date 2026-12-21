@@ -220,10 +220,11 @@ public class GameManager : MonoBehaviour
 
     private void WatchDoubleAd()
     {
-        if (raceReward == null || raceReward.Doubled) return;
+        if (raceReward == null || raceReward.Doubled || !Ads.Service.RewardedReady) return;
+        if (doubleButton != null) doubleButton.SetActive(false); // one tap, one ad
+        Ads.MarkShown();
         Ads.Service.ShowRewarded(watched =>
         {
-            Ads.MarkShown();
             if (watched && AdPolicy.TryDoubleWinnings(ProfileStore.Session.Profile, raceReward))
             {
                 ProfileStore.Save();
@@ -235,10 +236,13 @@ public class GameManager : MonoBehaviour
 
     private void WatchNitroAd()
     {
+        if (ProfileStore.Session.NitroBonusNextRace || !Ads.Service.RewardedReady) return;
+        Ads.MarkShown();
         Ads.Service.ShowRewarded(watched =>
         {
-            Ads.MarkShown();
-            if (watched) ProfileStore.Session.NitroBonusNextRace = true;
+            if (!watched || ProfileStore.Session.NitroBonusNextRace) return;
+            ProfileStore.Session.NitroBonusNextRace = true;
+            ProfileStore.Save();
         });
     }
 

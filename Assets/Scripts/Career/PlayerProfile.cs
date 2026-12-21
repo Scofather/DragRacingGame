@@ -13,6 +13,7 @@ public sealed class PlayerProfile
     public bool StarterPackBought;
     public int Sessions;
     public int RacesSinceInterstitial;
+    public bool NitroBonusNextRace;       // watched the nitro ad; used up by the next finished race
     public HashSet<string> FulfilledTransactions = new HashSet<string>();
 
     public static PlayerProfile NewGame(CarSpec starter)

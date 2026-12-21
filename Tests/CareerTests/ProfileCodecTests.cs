@@ -45,6 +45,15 @@ public class ProfileCodecTests
     }
 
     [Test]
+    public void NitroBonusSurvivesASave()
+    {
+        var p = Sample();
+        p.NitroBonusNextRace = true;
+        Assert.That(ProfileCodec.TryDecode(ProfileCodec.Encode(p), out var q), Is.True);
+        Assert.That(q.NitroBonusNextRace, Is.True);
+    }
+
+    [Test]
     public void TruncatedTextIsRejected()
     {
         string text = ProfileCodec.Encode(Sample());

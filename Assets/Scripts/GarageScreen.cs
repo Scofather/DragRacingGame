@@ -101,6 +101,10 @@ public class GarageScreen : MonoBehaviour
             () => game.StartCareerRace(rivalIndex), out _);
     }
 
+    // Purchases the store delivers late (e.g. at launch) show up without leaving the garage.
+    private void Awake() => Purchases.Granted += Refresh;
+    private void OnDestroy() => Purchases.Granted -= Refresh;
+
     public void Refresh()
     {
         if (career == null) return;

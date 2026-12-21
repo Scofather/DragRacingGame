@@ -36,7 +36,7 @@ public sealed class UnityPurchaseService : IPurchaseService, IDetailedStoreListe
 
     public void Buy(string productId, Action<bool> done)
     {
-        if (controller == null) { done(false); return; }
+        if (controller == null || buyDone != null) { done(false); return; } // one purchase at a time
         buyDone = done;
         controller.InitiatePurchase(productId);
     }
@@ -77,7 +77,14 @@ public sealed class UnityPurchaseService : IPurchaseService, IDetailedStoreListe
             return PurchaseProcessingResult.Pending;
         }
         // A purchase arriving with no Buy in flight is a replay (start-up or restore).
-        grant(p.definition.id, p.transactionID, restoring || buyDone == null);
+        string key = Products.TransactionKey(p.transactionID, p.receipt);
+        if (key == null)
+        {
+            Debug.LogWarning("Purchase with no transaction ID or receipt left pending: " + p.definition.id);
+            Finish(false);
+            return PurchaseProcessingResult.Pending;
+        }
+        grant(p.definition.id, key, restoring || buyDone == null);
         Finish(true);
         return PurchaseProcessingResult.Complete;
     }

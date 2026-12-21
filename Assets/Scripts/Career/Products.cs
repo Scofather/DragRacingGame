@@ -14,12 +14,21 @@ public static class Products
     public const int CashSmallAmount = 5000, CashMediumAmount = 30000, CashLargeAmount = 150000;
     public const int StarterPackCash = 20000;
 
-    /// <summary>Grants <paramref name="productId"/>. False, changing nothing, for a transaction already
-    /// granted, an unknown product, a second starter pack, or a car whose tier isn't unlocked yet. A
-    /// restore (reinstall) grants a bought car even if the new local career hasn't unlocked it.</summary>
+    /// <summary>The key a purchase is granted once under: the store's transaction ID, or, if the store
+    /// sent none, one made from the receipt. Null when there is neither, so nothing is granted.</summary>
+    public static string TransactionKey(string transactionId, string receipt)
+    {
+        if (!string.IsNullOrEmpty(transactionId)) return transactionId;
+        if (string.IsNullOrEmpty(receipt)) return null;
+        return "receipt:" + ProfileCodec.Checksum(receipt) + ":" + receipt.Length;
+    }
+
+    /// <summary>Grants <paramref name="productId"/>. False, changing nothing, for a missing transaction
+    /// ID, a transaction already granted, an unknown product, a second starter pack, or a car whose
+    /// tier isn't unlocked yet. A restore (reinstall) grants a bought car even if the new local career hasn't unlocked it.</summary>
     public static bool Fulfill(string productId, string transactionId, bool restoring, PlayerProfile p, Catalog c)
     {
-        if (p.FulfilledTransactions.Contains(transactionId)) return false;
+        if (string.IsNullOrEmpty(transactionId) || p.FulfilledTransactions.Contains(transactionId)) return false;
         switch (productId)
         {
             case RemoveAds:  p.RemoveAds = true; break;

@@ -8,8 +8,13 @@ public sealed class CareerSession
     public readonly Catalog Catalog;
     public readonly PlayerProfile Profile;
     public bool RaceInProgress { get; private set; }
-    /// <summary>Set by the rewarded nitro ad: the next finished race runs with a bigger tank.</summary>
-    public bool NitroBonusNextRace;
+    /// <summary>Set by the rewarded nitro ad: the next finished race runs with a bigger tank. Kept in
+    /// the profile so it survives the app being closed.</summary>
+    public bool NitroBonusNextRace
+    {
+        get => Profile.NitroBonusNextRace;
+        set => Profile.NitroBonusNextRace = value;
+    }
     private int raceIndex;
 
     public CareerSession(Catalog catalog, PlayerProfile profile)

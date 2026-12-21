@@ -7,6 +7,9 @@ public static class Purchases
 {
     public static IPurchaseService Service { get; private set; }
 
+    /// <summary>Raised after a purchase is granted and saved, e.g. one the store delivers at launch.</summary>
+    public static event System.Action Granted;
+
     public static void Init()
     {
         if (Service != null) return;
@@ -24,7 +27,10 @@ public static class Purchases
     {
         var session = ProfileStore.Session;
         if (Products.Fulfill(productId, transactionId, restoring, session.Profile, session.Catalog))
+        {
             ProfileStore.Save();
+            Granted?.Invoke();
+        }
         else
             Debug.Log("Purchase not granted (already granted, or not available yet): " + productId);
     }

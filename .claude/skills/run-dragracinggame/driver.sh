@@ -4,6 +4,7 @@
 #   driver.sh sim run [opts]   one quarter-mile run of the real DragDrivetrain.cs (see sim/Program.cs)
 #   driver.sh sim rivals       each rival difficulty vs reference player runs, per weather
 #   driver.sh sim selftest     rival balance rules; exits 1 if one breaks
+#   driver.sh test             unit tests of the career rules (Tests/CareerTests)
 # Builds happen in /tmp/dragracing-driver so the repo stays clean.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,6 +32,11 @@ case "${1:-}" in
     dotnet build "$work/sim/sim.csproj" -p:REPO="$repo" -nologo -v q -o "$work/sim/out" >/dev/null
     dotnet "$work/sim/out/sim.dll" "$@"
     ;;
+  test)
+    mkdir -p "$work/tests"
+    dotnet test "$repo/Tests/CareerTests/CareerTests.csproj" -p:REPO="$repo" --nologo \
+      -p:BaseOutputPath="$work/tests/bin/" -p:BaseIntermediateOutputPath="$work/tests/obj/"
+    ;;
   *)
-    sed -n '2,7p' "$0"; exit 2 ;;
+    sed -n '2,8p' "$0"; exit 2 ;;
 esac

@@ -9,6 +9,9 @@ Agents can't open Unity here, so they use `.claude/skills/run-dragracinggame/dri
 
 - `check` compiles every script in `Assets/Scripts` and `Assets/Editor` against Unity reference
   assemblies from NuGet. It catches type and API errors before anyone opens the editor.
+- `test` runs the unit tests in `Tests/CareerTests` (NUnit, `dotnet test`) against the plain-C# career
+  rules in `Assets/Scripts/Career/` (upgrades, cash, ladder, saves, ad pacing, purchases). Code in
+  `Career/` must not use `UnityEngine` and must stay C# 9 (no `record`, no `init`).
 - `sim` runs quarter-mile races on the game's real `Assets/Scripts/DragDrivetrain.cs` (plain C#,
   no Unity), the engine/clutch/gearbox/tyre model that `CarPhysics` wraps. Most physics and
   balance changes can be checked here.

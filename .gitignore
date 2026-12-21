@@ -54,3 +54,8 @@ Thumbs.db
 
 # The run skill builds its own small .NET projects; Unity never generates these.
 !.claude/skills/**/*.csproj
+
+# dotnet test output for Tests/
+Tests/**/bin/
+Tests/**/obj/
+!Tests/**/*.csproj

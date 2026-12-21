@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Headless quarter-mile runs of the real DragDrivetrain.cs (plain C#, no Unity). -->
+  <!-- Headless quarter-mile runs of the real DragDrivetrain.cs and the career rules (plain C#, no Unity). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(REPO)/Assets/Scripts/DragDrivetrain.cs" />
+    <Compile Include="$(REPO)/Assets/Scripts/Career/**/*.cs" />
   </ItemGroup>
 </Project>

@@ -3,12 +3,13 @@
        Built from a temp copy by driver.sh; REPO is passed in as a property. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS0414;NU1701</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(REPO)/Assets/Scripts/*.cs" />
+    <Compile Include="$(REPO)/Assets/Scripts/**/*.cs" />
     <Compile Include="$(REPO)/Assets/Editor/*.cs" />
     <Compile Include="EditorStubs.cs" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />

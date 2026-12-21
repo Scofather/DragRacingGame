@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unit tests for the plain-C# career rules in Assets/Scripts/Career (no Unity needed).
+       Run with: .claude/skills/run-dragracinggame/driver.sh test -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <REPO Condition="'$(REPO)' == ''">$(MSBuildThisFileDirectory)../..</REPO>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(REPO)/Assets/Scripts/Career/**/*.cs" />
+    <Compile Include="$(REPO)/Assets/Scripts/DragDrivetrain.cs" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

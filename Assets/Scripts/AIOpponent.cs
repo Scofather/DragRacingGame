@@ -37,6 +37,16 @@ public class AIOpponent : MonoBehaviour
         if (!baseCaptured) Configure(speedBias, reactionDelay, skill);
     }
 
+    /// <summary>Puts the rival in their upgraded car, then sets up their driving as Configure does
+    /// (with its random per-race nudges).</summary>
+    public void ConfigureRival(CarStats stats, float reaction, float driverSkill)
+    {
+        if (car == null) return;
+        car.ApplyStats(stats);
+        baseCaptured = false; // the new stats are the base the random nudge scales
+        Configure(1f, reaction, driverSkill);
+    }
+
     public void Configure(float bias, float reaction, float driverSkill)
     {
         if (car == null) return;

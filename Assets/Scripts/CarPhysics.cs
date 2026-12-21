@@ -98,6 +98,16 @@ public class CarPhysics : MonoBehaviour
         currentGear = drivetrain.gear;
     }
 
+    /// <summary>Sets the car's upgraded numbers. Call before AIOpponent/NitroBoost capture their base values.</summary>
+    public void ApplyStats(CarStats s)
+    {
+        maxTorque       = s.MaxTorque;
+        maxVelocity     = s.MaxVelocity;
+        tyreGrip        = s.TyreGrip;
+        manualShiftTime = s.ManualShiftTime;
+        autoShiftTime   = s.AutoShiftTime;
+    }
+
     /// <summary>The highest launch RPM that stays inside the tyres' grip right now.</summary>
     public float IdealLaunchRPM()
     {

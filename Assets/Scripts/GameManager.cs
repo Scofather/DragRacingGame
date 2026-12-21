@@ -80,6 +80,7 @@ public class GameManager : MonoBehaviour
     private float goTimer = 0f;
 
     private bool  isHoldingGas = false;
+    private GameObject shiftUpButton, shiftDownButton;
     private float maxSpeed = 0f;
     private bool  finishShown = false;
     private bool  rivalTimeShown = false;
@@ -217,6 +218,7 @@ public class GameManager : MonoBehaviour
     {
         if (inMenu)
         {
+            SetShiftButtonsVisible(false);
             if (Input.GetKeyDown(KeyCode.W)) CycleWeather();
             if (Input.GetKeyDown(KeyCode.D)) CycleDifficulty();
             if (Input.GetKeyDown(KeyCode.T)) CycleGearbox();
@@ -233,6 +235,7 @@ public class GameManager : MonoBehaviour
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
 
         if (nitroBoost != null) nitroBoost.canUse = carMoved && !over;
+        SetShiftButtonsVisible(car != null && car.isManual && !over);
 
         bool  braking = autoRace ? !greenLit || Time.time - greenTime < autoReaction
                                  : brakeSystem != null && brakeSystem.IsBraking;
@@ -532,6 +535,15 @@ public class GameManager : MonoBehaviour
             MakeHoldButton(canvas, "Brake", new Vector2(-170f, 75f), new Color(0.6f, 0.08f, 0.05f, 0.85f),
                            anyText.font, brakeSystem.Brake, brakeSystem.Release);
 
+        // Shift buttons: left thumb, above the speed/RPM panels, clear of a notch. The scene builder makes
+        // them in the right-hand column with Gas; they move here and grow to a thumb-sized 150x120.
+        shiftUpButton   = FindOrMakeTapButton(canvas, "Shift Up", "SHIFT \u25B2", anyText.font, () => { if (car != null) car.ShiftUp(); });
+        shiftDownButton = FindOrMakeTapButton(canvas, "Shift Down", "SHIFT \u25BC", anyText.font, () => { if (car != null) car.ShiftDown(); });
+        float inset = SafeAreaLeftInset(anyText.canvas.rootCanvas);
+        PlaceLeft(shiftUpButton, new Vector2(14f + inset, 190f));
+        PlaceLeft(shiftDownButton, new Vector2(174f + inset, 190f));
+        SetShiftButtonsVisible(false);
+
         if (feedbackText == null)
         {
             var go = new GameObject("Feedback Text", typeof(RectTransform));
@@ -627,6 +639,54 @@ public class GameManager : MonoBehaviour
         lbl.text = name.ToUpperInvariant(); lbl.font = font; lbl.fontSize = 22; lbl.color = Color.white;
         lbl.alignment = TextAnchor.MiddleCenter;
         lbl.raycastTarget = false;
+    }
+
+    private void SetShiftButtonsVisible(bool visible)
+    {
+        if (shiftUpButton != null && shiftUpButton.activeSelf != visible)     shiftUpButton.SetActive(visible);
+        if (shiftDownButton != null && shiftDownButton.activeSelf != visible) shiftDownButton.SetActive(visible);
+    }
+
+    private static GameObject FindOrMakeTapButton(Transform canvas, string name, string label, Font font,
+                                                  UnityEngine.Events.UnityAction onTap)
+    {
+        Transform existing = canvas.Find(name);
+        if (existing != null)
+        {
+            // Builder-made: its persistent listener already shifts the car.
+            Text t = existing.GetComponentInChildren<Text>(true);
+            if (t != null) t.text = label;
+            return existing.gameObject;
+        }
+
+        var btnGO = new GameObject(name, typeof(RectTransform));
+        btnGO.transform.SetParent(canvas, false);
+        btnGO.AddComponent<Image>().color = new Color(0.1f, 0.1f, 0.1f, 0.85f);
+        btnGO.AddComponent<Button>().onClick.AddListener(onTap);
+        var lblGO = new GameObject("Label", typeof(RectTransform));
+        lblGO.transform.SetParent(btnGO.transform, false);
+        var lblRT = (RectTransform)lblGO.transform;
+        lblRT.anchorMin = Vector2.zero; lblRT.anchorMax = Vector2.one; lblRT.sizeDelta = Vector2.zero;
+        var lbl = lblGO.AddComponent<Text>();
+        lbl.text = label; lbl.font = font; lbl.fontSize = 28; lbl.color = Color.white;
+        lbl.alignment = TextAnchor.MiddleCenter;
+        lbl.raycastTarget = false;
+        return btnGO;
+    }
+
+    private static void PlaceLeft(GameObject button, Vector2 pos)
+    {
+        var rt = (RectTransform)button.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(150f, 120f);
+    }
+
+    /// <summary>Width of a left-side notch or rounded corner, in canvas units.</summary>
+    private static float SafeAreaLeftInset(Canvas canvas)
+    {
+        float scale = canvas != null && canvas.scaleFactor > 0f ? canvas.scaleFactor : 1f;
+        return Screen.safeArea.xMin / scale;
     }
 
     private static Text FindChildText(Transform root, string name)

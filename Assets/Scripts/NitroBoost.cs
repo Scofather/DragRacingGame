@@ -34,6 +34,21 @@ public class NitroBoost : MonoBehaviour
         }
     }
 
+    /// <summary>Sets nitro strength and tank size from upgrades and fills the tank. Call after
+    /// CarPhysics.ApplyStats: the boost multiplies the car's upgraded torque and top speed.</summary>
+    public void ApplyStats(CarStats s)
+    {
+        DeactivateNitro();
+        boostMultiplier = s.NitroBoost;
+        startingNitro   = s.NitroCapacity;
+        nitroLevel      = startingNitro;
+        if (car != null)
+        {
+            baseMaxVelocity = car.maxVelocity;
+            baseMaxTorque   = car.maxTorque;
+        }
+    }
+
     // On-screen NOS button (hold). Works alongside the shift buttons on multi-touch.
     public void OnNitroDown() => uiHeld = true;
     public void OnNitroUp()   => uiHeld = false;

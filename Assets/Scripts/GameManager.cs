@@ -49,6 +49,11 @@ public class GameManager : MonoBehaviour
     public float autoReaction = 0.2f;
 
     private const string BestTimeKey   = "BestQuarterMile";
+    // A quarter-mile run is kept as a best only within this range of seconds. Grip changes with
+    // weather and gearbox, so one shared best was unbeatable across setups; now each setup has its
+    // own. The bounds also drop a corrupt or hand-edited save (e.g. 0.01s) that nothing could beat.
+    private const float  MinValidBest  = 1f;
+    private const float  MaxValidBest  = 600f;
     private const string DifficultyKey = "Difficulty";
     private const string WeatherKey    = "Weather";
     private const string GearboxKey    = "Gearbox";
@@ -120,11 +125,6 @@ public class GameManager : MonoBehaviour
         {
             startPanel.SetActive(true);
             if (countdownText != null) countdownText.gameObject.SetActive(false);
-            if (menuBestText != null)
-            {
-                float best = PlayerPrefs.GetFloat(BestTimeKey, 0f);
-                menuBestText.text = best > 0f ? string.Format("BEST   {0:F2}s", best) : "";
-            }
             RefreshMenu();
         }
         else
@@ -209,6 +209,23 @@ public class GameManager : MonoBehaviour
         if (difficultyChoiceText != null) difficultyChoiceText.text = "RIVAL:  " + DifficultyNames[difficulty];
         if (gearboxChoiceText != null)    gearboxChoiceText.text    = "GEARBOX:  " + GearboxNames[gearbox];
         if (launchChoiceText != null)     launchChoiceText.text     = string.Format("LAUNCH RPM:  {0:N0}", LaunchRPMs[launchIndex]);
+        if (menuBestText != null)
+        {
+            float best = LoadBest();
+            menuBestText.text = best > 0f ? string.Format("BEST   {0:F2}s", best) : "";
+        }
+    }
+
+    // PlayerPrefs key for the best time of the current weather + gearbox. Each setup races
+    // differently, so each keeps its own record.
+    private string BestKey() => string.Format("{0}_{1}_{2}", BestTimeKey, WeatherNames[weather], GearboxNames[gearbox]);
+
+    // The saved best for the current setup, or 0 when there is none or the stored value is out of
+    // the plausible range (missing, corrupt, hand-edited, or NaN/Infinity, which fail both bounds).
+    private float LoadBest()
+    {
+        float best = PlayerPrefs.GetFloat(BestKey(), 0f);
+        return (best >= MinValidBest && best <= MaxValidBest) ? best : 0f;
     }
 
     // ── Race loop ──────────────────────────────────────────────────────────
@@ -366,7 +383,7 @@ public class GameManager : MonoBehaviour
         if (finishRivalText != null) finishRivalText.text = "";
         if (finishBestText != null)
         {
-            float best = PlayerPrefs.GetFloat(BestTimeKey, 0f);
+            float best = LoadBest();
             finishBestText.text = best > 0f ? string.Format("BEST   {0:F2}s", best) : "";
         }
     }
@@ -378,11 +395,11 @@ public class GameManager : MonoBehaviour
         // The rival crossing first is a loss; a lost run is not saved as a best time. Compare the crossing
         // times, not who was noticed first: both cars can cross in the same frame.
         bool  lost    = aiOpponent != null && aiOpponent.HasFinished && aiOpponent.FinishTime < raceTimer.FinalTime;
-        float best    = PlayerPrefs.GetFloat(BestTimeKey, 0f);
+        float best    = LoadBest();
         bool  newBest = !lost && (best <= 0f || raceTimer.FinalTime < best);
         if (newBest)
         {
-            PlayerPrefs.SetFloat(BestTimeKey, raceTimer.FinalTime);
+            PlayerPrefs.SetFloat(BestKey(), raceTimer.FinalTime);
             PlayerPrefs.Save();
         }
 

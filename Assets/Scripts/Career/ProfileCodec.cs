@@ -50,7 +50,7 @@ public static class ProfileCodec
             seen.Add(key);
             switch (key)
             {
-                case "v":        if (!Int(value, out int v) || v != Version) return false; break;
+                case "v":        if (!Int(value, out int v) || v < 1 || v > Version) return false; break; // older layouts are read; missing keys keep defaults
                 case "cash":     if (!Int(value, out p.Cash)) return false; break;
                 case "car":      p.CurrentCarId = value; break;
                 case "owned":    p.OwnedCars.AddRange(value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); break;

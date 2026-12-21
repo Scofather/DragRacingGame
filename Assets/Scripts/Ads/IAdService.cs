@@ -1,7 +1,9 @@
 using System;
 
 /// <summary>The ads the game uses. completed(true) only when the player watched a rewarded ad to the
-/// end; a closed-early, failed or unavailable ad reports false and gives nothing.</summary>
+/// end; a closed-early, failed or unavailable ad reports false and gives nothing. If the network's
+/// reward confirmation arrives after the close, completed is called again with true, so a callback
+/// must grant at most once and treat false as "nothing yet".</summary>
 public interface IAdService
 {
     void Init(Action ready);

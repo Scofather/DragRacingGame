@@ -69,6 +69,13 @@ public sealed class UnityPurchaseService : IPurchaseService, IDetailedStoreListe
     public PurchaseProcessingResult ProcessPurchase(PurchaseEventArgs args)
     {
         Product p = args.purchasedProduct;
+        // Google "pay later" purchases arrive unpaid first; grant only when they come back as paid.
+        if (extensions != null && extensions.GetExtension<IGooglePlayStoreExtensions>().IsPurchasedProductDeferred(p))
+        {
+            Debug.Log("Purchase pending payment: " + p.definition.id);
+            Finish(false);
+            return PurchaseProcessingResult.Pending;
+        }
         // A purchase arriving with no Buy in flight is a replay (start-up or restore).
         grant(p.definition.id, p.transactionID, restoring || buyDone == null);
         Finish(true);

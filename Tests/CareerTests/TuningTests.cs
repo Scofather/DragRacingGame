@@ -67,4 +67,11 @@ public class TuningTests
         Assert.That(d.manualShiftTime, Is.EqualTo(s.ManualShiftTime));
         Assert.That(d.autoShiftTime, Is.EqualTo(s.AutoShiftTime));
     }
+
+    [Test]
+    public void ModelPathDefaultsToCarsFolderById()
+    {
+        Assert.That(Car.ModelPath, Is.EqualTo("Cars/c"));
+        Assert.That(new CarSpec("x", "X", 0, 0, 1f, 1f, 1f, "Custom/Thing").ModelPath, Is.EqualTo("Custom/Thing"));
+    }
 }

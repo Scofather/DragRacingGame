@@ -63,6 +63,8 @@ public class GameManager : MonoBehaviour
     private GameObject doubleButton, nitroOfferButton;
     private Text  nitroOfferText;
     private bool  leaving;
+    private CameraShake cameraShake;
+    private ParticleSystem nitroFlame;
     private int   gearbox    = 0;
     private int   launchIndex = 2;
     private bool  inMenu;
@@ -107,6 +109,7 @@ public class GameManager : MonoBehaviour
 
         Ads.Init();
         Purchases.Init();
+        EnsureEffects();
         EnsureHudControls();
         EnsureFinishControls();
 
@@ -175,6 +178,9 @@ public class GameManager : MonoBehaviour
     {
         raceSetup = ProfileStore.Session.StartRace(rivalIndex);
         ApplyWeather(raceSetup.WeatherGrip);
+        var session = ProfileStore.Session;
+        ShowModel(car, session.CurrentCar);
+        if (aiOpponent != null) ShowModel(aiOpponent.car, session.Catalog.Car(raceSetup.RivalSpec.CarId));
         if (car != null)
         {
             car.ApplyStats(raceSetup.Player);
@@ -307,6 +313,12 @@ public class GameManager : MonoBehaviour
             ReturnToGarage();
 
         if (nitroBoost != null) nitroBoost.canUse = carMoved && !over;
+        bool boosting = nitroBoost != null && nitroBoost.IsActive;
+        if (cameraShake != null) cameraShake.SetRumble(boosting ? 0.015f : 0f);
+        if (nitroFlame != null && nitroFlame.isPlaying != boosting)
+        {
+            if (boosting) nitroFlame.Play(); else nitroFlame.Stop();
+        }
         SetShiftButtonsVisible(car != null && car.isManual && !over);
 
         bool  braking = autoRace ? !greenLit || Time.time - greenTime < autoReaction
@@ -362,6 +374,7 @@ public class GameManager : MonoBehaviour
                 {
                     carMoved     = true;
                     reactionTime = Time.time - greenTime;
+                    if (cameraShake != null) cameraShake.Kick(0.08f, 0.4f);
                     Flash(string.Format("REACTION  {0:F3}s", reactionTime), ReactionColor(reactionTime), 1.6f);
                 }
             }
@@ -518,6 +531,7 @@ public class GameManager : MonoBehaviour
     private void OnShifted(ShiftGrade grade)
     {
         if (grade == ShiftGrade.Perfect) perfectShifts++;
+        if (cameraShake != null) cameraShake.Kick(grade == ShiftGrade.Perfect ? 0.05f : 0.03f, 0.25f);
         switch (grade)
         {
             case ShiftGrade.Perfect: Flash("PERFECT SHIFT", Green, 0.9f); break;
@@ -688,6 +702,48 @@ public class GameManager : MonoBehaviour
         t.text = label; t.font = font; t.fontSize = 28; t.color = Color.white;
         t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false;
         return go;
+    }
+
+    private static void ShowModel(CarPhysics target, CarSpec spec)
+    {
+        if (target == null) return;
+        var visual = target.GetComponent<CarVisual>();
+        if (visual == null) visual = target.gameObject.AddComponent<CarVisual>();
+        visual.Show(spec);
+    }
+
+    // Camera shake, and a nitro flame made from the car's tyre smoke (so it uses a particle material the
+    // scene already has, rather than looking a shader up by name).
+    private void EnsureEffects()
+    {
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            cameraShake = cam.GetComponent<CameraShake>();
+            if (cameraShake == null) cameraShake = cam.gameObject.AddComponent<CameraShake>();
+        }
+        if (car == null || car.tireSmokeParticles == null || car.tireSmokeParticles.Length == 0 || car.tireSmokeParticles[0] == null)
+            return;
+        ParticleSystem smoke = car.tireSmokeParticles[0];
+        nitroFlame = Instantiate(smoke, car.transform);
+        nitroFlame.name = "NitroFlame";
+        nitroFlame.transform.localPosition = new Vector3(0f, 0.35f, -2.4f);
+        nitroFlame.transform.localRotation = Quaternion.LookRotation(Vector3.back);
+        var main = nitroFlame.main;
+        main.startColor    = new ParticleSystem.MinMaxGradient(new Color(0.3f, 0.5f, 1f, 0.9f), new Color(1f, 0.55f, 0.1f, 0.9f));
+        main.startSpeed    = 9f;
+        main.startLifetime = 0.18f;
+        main.startSize     = 0.35f;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+        var emission = nitroFlame.emission;
+        emission.enabled = true;
+        emission.rateOverTime = 120f;
+        var shape = nitroFlame.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 6f;
+        shape.radius = 0.08f;
+        nitroFlame.Stop();
     }
 
     private void RecordRivalTime(float time)

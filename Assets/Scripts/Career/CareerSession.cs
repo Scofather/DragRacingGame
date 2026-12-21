@@ -8,6 +8,8 @@ public sealed class CareerSession
     public readonly Catalog Catalog;
     public readonly PlayerProfile Profile;
     public bool RaceInProgress { get; private set; }
+    /// <summary>Set by the rewarded nitro ad: the next finished race runs with a bigger tank.</summary>
+    public bool NitroBonusNextRace;
     private int raceIndex;
 
     public CareerSession(Catalog catalog, PlayerProfile profile)
@@ -34,9 +36,11 @@ public sealed class CareerSession
         RivalSpec rival = Catalog.Rivals[rivalIndex];
         raceIndex = rivalIndex;
         RaceInProgress = true;
+        CarStats player = Tuning.Compute(CurrentCar, Profile.LevelsFor(Profile.CurrentCarId));
+        if (NitroBonusNextRace) player.NitroCapacity *= AdPolicy.NitroBonusFactor;
         return new RaceSetup
         {
-            Player        = Tuning.Compute(CurrentCar, Profile.LevelsFor(Profile.CurrentCarId)),
+            Player        = player,
             Rival         = Tuning.Compute(Catalog.Car(rival.CarId), rival.Levels),
             RivalReaction = rival.Reaction,
             RivalSkill    = rival.Skill,
@@ -50,6 +54,7 @@ public sealed class CareerSession
     {
         if (!RaceInProgress) throw new InvalidOperationException("No race in progress");
         RaceInProgress = false;
+        NitroBonusNextRace = false; // kept through an abandoned race, used up by a finished one
         RivalSpec rival = Catalog.Rivals[raceIndex];
         var reward = new RaceReward
         {

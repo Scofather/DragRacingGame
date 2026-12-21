@@ -60,6 +60,9 @@ public class GameManager : MonoBehaviour
     private int   perfectShifts;
     private bool  abandoned;
     private Text  cashEarnedText;
+    private GameObject doubleButton, nitroOfferButton;
+    private Text  nitroOfferText;
+    private bool  leaving;
     private int   gearbox    = 0;
     private int   launchIndex = 2;
     private bool  inMenu;
@@ -102,6 +105,7 @@ public class GameManager : MonoBehaviour
         // Older scenes sized these for shorter lines; let the longer text run past the box rather than wrap away.
         if (finishSpeedText != null) finishSpeedText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
+        Ads.Init();
         EnsureHudControls();
         EnsureFinishControls();
 
@@ -111,6 +115,8 @@ public class GameManager : MonoBehaviour
         if (!autoRace && canvas != null)
         {
             garage = GarageScreen.Create(canvas, speedText.font, this);
+            nitroOfferButton = garage.MakeButton("NitroOffer", "", Vector2.zero, new Vector2(700f, 90f), 28,
+                new Color(0.1f, 0.3f, 0.9f, 1f), WatchNitroAd, out nitroOfferText, garage.ExtrasRoot).gameObject;
             OpenGarage();
         }
         else
@@ -189,17 +195,72 @@ public class GameManager : MonoBehaviour
         if (autoRace || !session.RaceInProgress) return;
         raceReward = session.FinishRace(won, perfectShifts);
         ProfileStore.Save();
-        if (cashEarnedText != null)
+        ShowCashEarned();
+        if (doubleButton != null) doubleButton.SetActive(raceReward.Cash > 0 && Ads.Service.RewardedReady);
+    }
+
+    private void ShowCashEarned()
+    {
+        if (cashEarnedText == null || raceReward == null) return;
+        cashEarnedText.gameObject.SetActive(true);
+        int total = raceReward.Doubled ? raceReward.Cash * 2 : raceReward.Cash;
+        cashEarnedText.text = "+ $" + total.ToString("N0") + (raceReward.BeatBoss ? "   •   BOSS BEATEN!" : "");
+    }
+
+    // ── Rewarded and between-race ads ──────────────────────────────────────
+
+    private void WatchDoubleAd()
+    {
+        if (raceReward == null || raceReward.Doubled) return;
+        Ads.Service.ShowRewarded(watched =>
         {
-            cashEarnedText.gameObject.SetActive(true);
-            cashEarnedText.text = "+ $" + raceReward.Cash.ToString("N0") + (raceReward.BeatBoss ? "   •   BOSS BEATEN!" : "");
-        }
+            Ads.MarkShown();
+            if (watched && AdPolicy.TryDoubleWinnings(ProfileStore.Session.Profile, raceReward))
+            {
+                ProfileStore.Save();
+                ShowCashEarned();
+            }
+            if (doubleButton != null) doubleButton.SetActive(!raceReward.Doubled && Ads.Service.RewardedReady);
+        });
+    }
+
+    private void WatchNitroAd()
+    {
+        Ads.Service.ShowRewarded(watched =>
+        {
+            Ads.MarkShown();
+            if (watched) ProfileStore.Session.NitroBonusNextRace = true;
+        });
+    }
+
+    private void UpdateNitroOffer()
+    {
+        if (nitroOfferButton == null) return;
+        bool bonus = ProfileStore.Session.NitroBonusNextRace;
+        bool show  = bonus || Ads.Service.RewardedReady;
+        if (nitroOfferButton.activeSelf != show) nitroOfferButton.SetActive(show);
+        nitroOfferText.text = bonus ? "NITRO TANK +50% NEXT RACE  \u2713" : "WATCH AD:  NITRO TANK +50% NEXT RACE";
+        nitroOfferButton.GetComponent<Button>().interactable = !bonus;
     }
 
     /// <summary>Back to the garage: the scene reloads so every car and timer starts clean.</summary>
     public void ReturnToGarage()
     {
-        ProfileStore.Session.AbandonRace(); // no-op once the race is finished
+        if (leaving) return;
+        leaving = true;
+        var session = ProfileStore.Session;
+        session.AbandonRace(); // no-op once the race is finished
+        if (!abandoned && AdPolicy.CanShowInterstitial(session.Profile, Ads.SecondsSinceLastAd) && Ads.Service.InterstitialReady)
+        {
+            Ads.Service.ShowInterstitial(() =>
+            {
+                Ads.MarkShown();
+                AdPolicy.RecordInterstitial(session.Profile);
+                ProfileStore.Save();
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            });
+            return;
+        }
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
@@ -234,6 +295,7 @@ public class GameManager : MonoBehaviour
         if (inMenu)
         {
             SetShiftButtonsVisible(false);
+            UpdateNitroOffer();
             return;
         }
 
@@ -600,6 +662,31 @@ public class GameManager : MonoBehaviour
         cashEarnedText.fontSize = 34;
         cashEarnedText.horizontalOverflow = HorizontalWrapMode.Overflow;
         go.SetActive(false);
+
+        doubleButton = MakePanelButton(finishPanel.transform, "FP_Double", "WATCH AD:  DOUBLE WINNINGS",
+                                       new Vector2(0.5f, 0.07f), new Vector2(620f, 80f), template.font, WatchDoubleAd);
+        doubleButton.SetActive(false);
+    }
+
+    private static GameObject MakePanelButton(Transform parent, string name, string label, Vector2 anchor,
+                                              Vector2 size, Font font, UnityEngine.Events.UnityAction onClick)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = size;
+        go.AddComponent<Image>().color = new Color(0.1f, 0.45f, 0.15f, 1f);
+        go.AddComponent<Button>().onClick.AddListener(onClick);
+        var lbl = new GameObject("Label", typeof(RectTransform));
+        lbl.transform.SetParent(go.transform, false);
+        var lrt = (RectTransform)lbl.transform;
+        lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one; lrt.sizeDelta = Vector2.zero;
+        var t = lbl.AddComponent<Text>();
+        t.text = label; t.font = font; t.fontSize = 28; t.color = Color.white;
+        t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false;
+        return go;
     }
 
     private void RecordRivalTime(float time)

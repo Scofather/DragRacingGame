@@ -1,0 +1,12 @@
+using System;
+
+/// <summary>The ads the game uses. completed(true) only when the player watched a rewarded ad to the
+/// end; a closed-early, failed or unavailable ad reports false and gives nothing.</summary>
+public interface IAdService
+{
+    void Init(Action ready);
+    bool RewardedReady { get; }
+    void ShowRewarded(Action<bool> completed);
+    bool InterstitialReady { get; }
+    void ShowInterstitial(Action closed);
+}

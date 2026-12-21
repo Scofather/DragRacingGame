@@ -9,4 +9,8 @@ public interface IAdService
     void ShowRewarded(Action<bool> completed);
     bool InterstitialReady { get; }
     void ShowInterstitial(Action closed);
+    /// <summary>True where the consent rules (EEA, UK, Switzerland) require an in-game way to change
+    /// the ad consent choice.</summary>
+    bool PrivacyOptionsRequired { get; }
+    void ShowPrivacyOptions();
 }

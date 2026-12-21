@@ -19,6 +19,17 @@ public sealed class LevelPlayAdService : IAdService
     public bool RewardedReady => rewarded != null && rewarded.IsAdReady();
     public bool InterstitialReady => interstitial != null && interstitial.IsAdReady();
 
+    public bool PrivacyOptionsRequired =>
+        ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
+
+    public void ShowPrivacyOptions()
+    {
+        ConsentForm.ShowPrivacyOptionsForm(error =>
+        {
+            if (error != null) Debug.LogWarning("Privacy options form failed: " + error.Message);
+        });
+    }
+
     public void Init(Action ready)
     {
         if (string.IsNullOrEmpty(AdConfig.LevelPlayAppKey)) { ready(); return; }

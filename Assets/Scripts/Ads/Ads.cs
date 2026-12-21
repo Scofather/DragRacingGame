@@ -34,4 +34,6 @@ public sealed class NoAdService : IAdService
     public void ShowRewarded(System.Action<bool> completed) => completed(false);
     public bool InterstitialReady => false;
     public void ShowInterstitial(System.Action closed) => closed();
+    public bool PrivacyOptionsRequired => false;
+    public void ShowPrivacyOptions() { }
 }

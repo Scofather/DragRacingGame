@@ -60,7 +60,7 @@ public class GameManager : MonoBehaviour
     private int   perfectShifts;
     private bool  abandoned;
     private Text  cashEarnedText;
-    private GameObject doubleButton, nitroOfferButton;
+    private GameObject doubleButton, nitroOfferButton, privacyButton;
     private Text  nitroOfferText;
     private bool  leaving;
     private CameraShake cameraShake;
@@ -121,6 +121,8 @@ public class GameManager : MonoBehaviour
             garage = GarageScreen.Create(canvas, speedText.font, this);
             nitroOfferButton = garage.MakeButton("NitroOffer", "", Vector2.zero, new Vector2(700f, 90f), 28,
                 new Color(0.1f, 0.3f, 0.9f, 1f), WatchNitroAd, out nitroOfferText, garage.ExtrasRoot).gameObject;
+            privacyButton = garage.MakeButton("PrivacyOptions", "AD PRIVACY", new Vector2(0f, -95f), new Vector2(260f, 60f), 22,
+                new Color(0.25f, 0.25f, 0.3f, 1f), () => Ads.Service.ShowPrivacyOptions(), out _, garage.ExtrasRoot).gameObject;
             OpenGarage();
         }
         else
@@ -248,6 +250,10 @@ public class GameManager : MonoBehaviour
         if (nitroOfferButton.activeSelf != show) nitroOfferButton.SetActive(show);
         nitroOfferText.text = bonus ? "NITRO TANK +50% NEXT RACE  \u2713" : "WATCH AD:  NITRO TANK +50% NEXT RACE";
         nitroOfferButton.GetComponent<Button>().interactable = !bonus;
+
+        // Consent can arrive after the garage opens, so this is checked every frame too.
+        bool privacy = Ads.Service.PrivacyOptionsRequired;
+        if (privacyButton.activeSelf != privacy) privacyButton.SetActive(privacy);
     }
 
     /// <summary>Back to the garage: the scene reloads so every car and timer starts clean.</summary>

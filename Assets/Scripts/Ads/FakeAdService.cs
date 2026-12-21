@@ -7,6 +7,7 @@ public sealed class FakeAdService : IAdService
 {
     public static bool Ready = true;
     public static bool WatchToEnd = true;
+    public static bool PrivacyRequired = true;
 
     public void Init(Action ready) => ready();
     public bool RewardedReady => Ready;
@@ -23,4 +24,7 @@ public sealed class FakeAdService : IAdService
         Debug.Log("[FakeAds] interstitial");
         closed();
     }
+
+    public bool PrivacyOptionsRequired => PrivacyRequired;
+    public void ShowPrivacyOptions() => Debug.Log("[FakeAds] privacy options form");
 }

@@ -3,7 +3,8 @@
 //   sim run [--weather sunny|rain|snow] [--gearbox auto|manual] [--launch 4000] [--shift 7900]
 //           [--lift 1.0] [--reaction 0.25] [--bias 1.0] [--trace]
 //   sim rivals     each rival difficulty vs reference player runs, per weather
-//   sim selftest   checks the rival balance rules below; exits 1 if one breaks
+//   sim selftest   checks the rival balance rules below and the career ladder's (Ladder.cs); exits 1 if one breaks
+//   sim ladder     the career ladder: races each rung takes a free good player, and win rates (Ladder.cs)
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -38,6 +39,10 @@ else if (mode == "rivals")
         Console.WriteLine($"  ...and feathering wheelspin        {b.Feathered:F2}s");
     }
 }
+else if (mode == "ladder")
+{
+    Ladder.Print(Catalog.Default);
+}
 else if (mode == "selftest")
 {
     // The tuning promise (SKILL.md): Easy is beatable on auto, Hard needs near-perfect manual driving.
@@ -59,12 +64,13 @@ else if (mode == "selftest")
         Check(Faster(b.Rival[2], b.Auto), $"{w}: HARD beats the auto player ({t(b.Rival[2])} < {t(b.Auto)})");
         Check(Faster(b.Feathered, b.Rival[2]), $"{w}: the best manual driving beats HARD ({t(b.Feathered)} < {t(b.Rival[2])})");
     }
+    Ladder.Check(Catalog.Default, Check);
     Console.WriteLine(failed == 0 ? "SELFTEST OK" : $"SELFTEST FAILED ({failed})");
     return failed == 0 ? 0 : 1;
 }
 else
 {
-    Console.Error.WriteLine("usage: sim run [options] | sim rivals | sim selftest");
+    Console.Error.WriteLine("usage: sim run [options] | sim rivals | sim ladder | sim selftest");
     return 2;
 }
 return 0;

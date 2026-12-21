@@ -73,6 +73,21 @@ and the feathering manual run beats Hard. Each must win by at least one 60 fps f
 sim moves in whole frames and a smaller gap is a tie. Run it after changing the difficulty tables
 in `GameManager.cs`, `AIOpponent.cs` or `DragDrivetrain.cs`.
 
+```bash
+.claude/skills/run-dragracinggame/driver.sh sim ladder
+```
+
+The career ladder (`Assets/Scripts/Career/CatalogDefault.cs`, drivers defined at the top of `sim/Ladder.cs`):
+per rival, the races a free "good" player needs in a simulated career (spreading upgrades evenly, saving
+for each new car), the rival's average time, and win rates over 200 seeded races: the good player at
+equal upgrades, and for bosses the skilled player at equal upgrades and the good player one best
+upgrade step up. `sim selftest` also checks the design's balance rules on it: every rival cleared,
+at most 5 races per normal rival, 8 per boss and 8 for the first rival after a boss, equal-upgrade
+win rate 0.45-0.70 for normal rivals, bosses <= 0.40 for the good player and >= 0.60 for the skilled
+player and for one extra upgrade, and each rival faster than the one before. After changing car,
+rival, reward or upgrade numbers, run `sim ladder` and `sim selftest`. Re-calibrating rival skill is
+easiest with a throwaway program that searches each rival's skill against `Ladder.WinRate`.
+
 ## Run (human path)
 
 Open the folder in Unity 6000.6.2f1 → *Tools → Build Complete Drag Racing Game* → Play. *(Auto

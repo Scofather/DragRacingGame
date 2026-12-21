@@ -36,7 +36,7 @@ public class TuningTests
         Assert.That(turbo.MaxVelocity, Is.EqualTo(85f * 1.20f).Within(1e-3));
 
         var tyres = Tuning.Compute(Car, Only(UpgradeKind.Tyres, 5));
-        Assert.That(tyres.TyreGrip, Is.EqualTo(1.5f * 1.30f).Within(1e-4));
+        Assert.That(tyres.TyreGrip, Is.EqualTo(1.5f * 1.40f).Within(1e-4));
 
         var gearbox = Tuning.Compute(Car, Only(UpgradeKind.Gearbox, 5));
         Assert.That(gearbox.ManualShiftTime, Is.EqualTo(0.1f).Within(1e-4));

@@ -14,13 +14,13 @@ public static class Tuning
     public const float EngineTorquePerLevel   = 0.06f;
     public const float TurboTorquePerLevel    = 0.04f;
     public const float TurboVelocityPerLevel  = 0.04f;
-    public const float TyreGripPerLevel       = 0.06f;
+    public const float TyreGripPerLevel       = 0.08f;
     public const float ShiftTimeCutPerLevel   = 0.10f;  // share of the stock shift time
     public const float NitroBoostPerLevel     = 0.05f;
     public const float NitroCapacityPerLevel  = 10f;
 
     private static readonly int[]   BaseCost  = { 300, 600, 1000, 1600, 2500 };
-    private static readonly float[] TierScale = { 1f, 3f, 8f, 20f };
+    private static readonly float[] TierScale = { 1f, 3f, 8f, 18f };
 
     public static CarStats Compute(CarSpec car, int[] levels)
     {

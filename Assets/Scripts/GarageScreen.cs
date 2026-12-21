@@ -25,6 +25,8 @@ public class GarageScreen : MonoBehaviour
     private readonly Button[] upgradeButtons = new Button[5];
     private Button shopButton;
     private Text shopButtonText;
+    private ShopPanel shop;
+    private GameObject shopOpenButton;
 
     /// <summary>Extra rows other features add under the race options (e.g. a rewarded-ad offer).</summary>
     public RectTransform ExtrasRoot { get; private set; }
@@ -91,6 +93,10 @@ public class GarageScreen : MonoBehaviour
         ExtrasRoot.anchoredPosition = new Vector2(480f, -90f);
         ExtrasRoot.sizeDelta = new Vector2(720f, 100f);
 
+        shopOpenButton = MakeButton("OpenShop", "SHOP", new Vector2(-480f, -400f), new Vector2(400f, 90f), 34,
+            new Color(0.55f, 0.35f, 0.05f, 1f), () => shop.Open(), out _).gameObject;
+        shop = ShopPanel.Create(this);
+
         MakeButton("Race", "RACE", new Vector2(480f, -300f), new Vector2(560f, 150f), 64, new Color(0.1f, 0.6f, 0.15f, 1f),
             () => game.StartCareerRace(rivalIndex), out _);
     }
@@ -150,6 +156,7 @@ public class GarageScreen : MonoBehaviour
             SetEnabled(shopButton, p.Cash >= next.Price);
         }
 
+        shopOpenButton.SetActive(Purchases.Service != null && Purchases.Service.Ready);
         gearboxText.text = "GEARBOX:  " + game.GearboxLabel;
         launchText.text  = "LAUNCH:  " + game.LaunchLabel;
     }

@@ -106,6 +106,7 @@ public class GameManager : MonoBehaviour
         if (finishSpeedText != null) finishSpeedText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
         Ads.Init();
+        Purchases.Init();
         EnsureHudControls();
         EnsureFinishControls();
 

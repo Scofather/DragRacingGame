@@ -58,3 +58,4 @@ Thumbs.db
 # dotnet test output for Tests/
 Tests/**/bin/
 Tests/**/obj/
+!Tests/**/*.csproj

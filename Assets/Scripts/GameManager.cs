@@ -44,6 +44,8 @@ public class GameManager : MonoBehaviour
     public float autoReaction = 0.2f;
 
     private const string BestTimeKey   = "BestQuarterMile";
+    private const float  MinValidBest  = 1f;
+    private const float  MaxValidBest  = 600f;
     private const string GearboxKey    = "Gearbox";
     private const string LaunchKey     = "LaunchRPM";
 
@@ -466,9 +468,21 @@ public class GameManager : MonoBehaviour
         if (finishRivalText != null) finishRivalText.text = "";
         if (finishBestText != null)
         {
-            float best = PlayerPrefs.GetFloat(BestTimeKey, 0f);
+            float best = LoadBest();
             finishBestText.text = best > 0f ? string.Format("BEST   {0:F2}s", best) : "";
         }
+    }
+
+    private string BestKey()
+    {
+        int gripTag = raceSetup != null ? Mathf.RoundToInt(raceSetup.WeatherGrip * 100f) : 100;
+        return string.Format("{0}_{1}_{2}", BestTimeKey, gripTag, GearboxNames[gearbox]);
+    }
+
+    private float LoadBest()
+    {
+        float best = PlayerPrefs.GetFloat(BestKey(), 0f);
+        return (best >= MinValidBest && best <= MaxValidBest) ? best : 0f;
     }
 
     private void ShowFinish()
@@ -478,12 +492,12 @@ public class GameManager : MonoBehaviour
         // The rival crossing first is a loss; a lost run is not saved as a best time. Compare the crossing
         // times, not who was noticed first: both cars can cross in the same frame.
         bool  lost    = aiOpponent != null && aiOpponent.HasFinished && aiOpponent.FinishTime < raceTimer.FinalTime;
-        float best    = PlayerPrefs.GetFloat(BestTimeKey, 0f);
+        float best    = LoadBest();
         bool  newBest = !lost && (best <= 0f || raceTimer.FinalTime < best);
         FinishCareerRace(!lost);
         if (newBest)
         {
-            PlayerPrefs.SetFloat(BestTimeKey, raceTimer.FinalTime);
+            PlayerPrefs.SetFloat(BestKey(), raceTimer.FinalTime);
             PlayerPrefs.Save();
         }
 

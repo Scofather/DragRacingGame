@@ -26,6 +26,10 @@ public class CarVisual : MonoBehaviour
         model.transform.localRotation = Quaternion.identity;
         Bounds b = RendererBounds(model);
         if (b.size.z > 0.01f) model.transform.localScale *= CarLength / b.size.z;
+
+        var spin = GetComponent<WheelSpin>();
+        if (spin == null) spin = gameObject.AddComponent<WheelSpin>();
+        spin.Bind(model);
     }
 
     // The builder's body parts are this car's direct children with a MeshRenderer (not the camera, not
@@ -35,8 +39,8 @@ public class CarVisual : MonoBehaviour
         foreach (Transform child in transform)
         {
             if (child.name == "Model") continue;
-            var r = child.GetComponent<MeshRenderer>();
-            if (r != null) r.enabled = visible;
+            // Includes nested parts: each builder wheel carries its rim as a child.
+            foreach (var r in child.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = visible;
         }
     }
 

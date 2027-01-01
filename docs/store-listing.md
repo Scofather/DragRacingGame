@@ -18,7 +18,7 @@ Quarter Mile Rivals is a head-to-head drag racing game where timing wins races. 
 RPM, react to the lights, and hit each gear change in the green for a PERFECT shift.
 
 • 40 rivals across 4 tiers, each tier ending with a boss
-• 4 cars to earn, from a street coupe to a hypercar
+• 9 cars to earn, from a street coupe to a hypercar
 • Upgrade engine, turbo, tyres, gearbox and nitro, 5 levels each
 • Manual or automatic gearbox, with launch control
 • Rain, dusk and dry tracks that change your grip
@@ -74,5 +74,5 @@ install: they publish the exact entries to tick.
   filling in the bracketed fields.
 - **In-app products** (IDs must match `Assets/Scripts/Career/Products.cs`): `remove_ads`
   (non-consumable), `cash_small`, `cash_medium`, `cash_large` (consumable), `starter_pack`
-  (non-consumable), `car_kestrel_r`, `car_ironclad_gt`, `car_halcyon_x` (non-consumable). Prices are
-  set in Play Console.
+  (non-consumable), `car_kestrel_r`, `car_ironclad_gt`, `car_halcyon_x`, `car_kurogane_kx`,
+  `car_monarch_rs8`, `car_nordic_680`, `car_aether_v12` (non-consumable). Prices are set in Play Console.

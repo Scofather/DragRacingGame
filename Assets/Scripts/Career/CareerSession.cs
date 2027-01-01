@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 /// <summary>The career rules between races: who's next, what both cars are, and what a result pays.
 /// A race is started, then either finished (a red-light foul finishes as a loss) or abandoned
@@ -30,6 +32,14 @@ public sealed class CareerSession
 
     public int Tier(RivalSpec r) => Catalog.Car(r.CarId).Tier;
     public bool CarUnlocked(CarSpec c) => Catalog.TierUnlocked(c.Tier, Profile.LadderIndex);
+
+    /// <summary>The cars the player doesn't own, by tier, then catalog order.</summary>
+    public List<CarSpec> CarsForSale() =>
+        Catalog.Cars.Where(c => !Profile.OwnedCars.Contains(c.Id)).OrderBy(c => c.Tier).ToList();
+
+    /// <summary>Where the garage starts in <see cref="CarsForSale"/>: the first car a tier above the
+    /// current one, or 0 if there is none.</summary>
+    public int SuggestedCarIndex() => Math.Max(0, CarsForSale().FindIndex(c => c.Tier > CurrentCar.Tier));
 
     public RaceSetup StartRace() => StartRace(NextRivalIndex);
 

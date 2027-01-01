@@ -74,4 +74,35 @@ public class TuningTests
         Assert.That(Car.ModelPath, Is.EqualTo("Cars/c"));
         Assert.That(new CarSpec("x", "X", 0, 0, 1f, 1f, 1f, "Custom/Thing").ModelPath, Is.EqualTo("Custom/Thing"));
     }
+
+    private static readonly DrivetrainSpec Road = DrivetrainSpec.RoadCar(1290f, 0.31f, 2.15f, 0.315f, 950f, 7600f,
+        5400f, 6650f, 7250f, 3.92f, 3.38f, 2.12f, 1.48f, 1.12f, 0.89f, 0.74f);
+
+    [Test]
+    public void ComputeCarriesTheDrivetrain()
+    {
+        var road = new CarSpec("r", "R", 0, 0, 1600f, 85f, 1.5f, null, Road);
+        Assert.That(Tuning.Compute(road, new int[5]).Drivetrain, Is.SameAs(Road));
+        Assert.That(Tuning.Compute(Car, new int[5]).Drivetrain, Is.SameAs(DrivetrainSpec.Standard));
+    }
+
+    [Test]
+    public void ApplyToSetsGearsMassAndRedline()
+    {
+        var d = new DragDrivetrain();
+        Tuning.Compute(new CarSpec("r", "R", 0, 0, 1600f, 85f, 1.5f, null, Road), new int[5]).ApplyTo(d);
+        Assert.That(d.gearRatios, Is.EqualTo(Road.GearRatios));
+        Assert.That(d.mass, Is.EqualTo(1290f));
+        Assert.That(d.maxRPM, Is.EqualTo(7600f));
+        Assert.That(d.maxTorque, Is.EqualTo(1600f));
+    }
+
+    [Test]
+    public void StatsWithoutADrivetrainUseTheStandardOne()
+    {
+        var d = new DragDrivetrain();
+        default(CarStats).ApplyTo(d);
+        Assert.That(d.maxRPM, Is.EqualTo(8000f));
+        Assert.That(d.gearRatios.Length, Is.EqualTo(6));
+    }
 }

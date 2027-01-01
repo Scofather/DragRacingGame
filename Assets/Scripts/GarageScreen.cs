@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,13 +18,14 @@ public class GarageScreen : MonoBehaviour
     private Font font;
     private CareerSession career;
     private int rivalIndex;
+    private int saleIndex; // which of career.CarsForSale() the shop row shows
 
     private Text carNameText, cashText, rivalTitleText, rivalNameText, rivalInfoText, shopText;
     private Text gearboxText, launchText, carSwitchText;
     private readonly Text[] upgradeBars = new Text[5];
     private readonly Text[] upgradePrices = new Text[5];
     private readonly Button[] upgradeButtons = new Button[5];
-    private Button shopButton;
+    private Button shopButton, shopNextButton;
     private Text shopButtonText;
     private ShopPanel shop;
     private GameObject shopOpenButton;
@@ -47,6 +49,7 @@ public class GarageScreen : MonoBehaviour
     {
         career = ProfileStore.Session;
         rivalIndex = career.NextRivalIndex;
+        saleIndex = career.SuggestedCarIndex();
         gameObject.SetActive(true);
         Refresh();
     }
@@ -80,8 +83,9 @@ public class GarageScreen : MonoBehaviour
         MakeButton("RivalNext", "\u25B6", new Vector2(830f, 360f), new Vector2(100f, 80f), 34, ButtonBG, () => PickRival(1), out _);
         rivalInfoText = MakeText("RivalInfo", "", new Vector2(480f, 280f), new Vector2(800f, 60f), 28, Accent);
 
-        shopText = MakeText("Shop", "", new Vector2(340f, 170f), new Vector2(560f, 80f), 26, Color.white, TextAnchor.MiddleLeft);
-        shopButton = MakeButton("ShopBuy", "", new Vector2(760f, 170f), new Vector2(240f, 80f), 30, BuyBG, BuyNextCar, out shopButtonText);
+        shopNextButton = MakeButton("ShopNext", "\u25B6", new Vector2(90f, 170f), new Vector2(80f, 80f), 34, ButtonBG, ShowNextCarForSale, out _);
+        shopText = MakeText("Shop", "", new Vector2(380f, 170f), new Vector2(480f, 80f), 26, Color.white, TextAnchor.MiddleLeft);
+        shopButton = MakeButton("ShopBuy", "", new Vector2(760f, 170f), new Vector2(240f, 80f), 30, BuyBG, BuyShownCar, out shopButtonText);
 
         MakeButton("Gearbox", "", new Vector2(300f, 50f), new Vector2(340f, 80f), 28, ButtonBG, () => { game.CycleGearbox(); Refresh(); }, out gearboxText);
         MakeButton("Launch", "", new Vector2(660f, 50f), new Vector2(340f, 80f), 28, ButtonBG, () => { game.CycleLaunchRPM(); Refresh(); }, out launchText);
@@ -141,15 +145,16 @@ public class GarageScreen : MonoBehaviour
         rivalInfoText.text = string.Format("WIN ${0:N0}   •   {1}", rival.WinReward,
             best > 0f ? "BEST " + best.ToString("F2") + "s" : "NEVER RACED");
 
-        CarSpec next = NextCarToBuy();
+        CarSpec next = CarForSale(out int forSale);
         shopButton.gameObject.SetActive(next != null);
+        shopNextButton.gameObject.SetActive(forSale > 1);
         if (next == null)
         {
             shopText.text = "ALL CARS OWNED";
         }
         else if (!career.CarUnlocked(next))
         {
-            shopText.text = next.Name.ToUpperInvariant() + "\nBEAT " + BossBefore(next).Name.ToUpperInvariant() + " TO UNLOCK";
+            shopText.text = next.Name.ToUpperInvariant() + "\nBEAT " + BossBefore(next).Name.ToUpperInvariant(); // the button says LOCKED
             shopButtonText.text = "LOCKED";
             SetEnabled(shopButton, false);
         }
@@ -171,10 +176,20 @@ public class GarageScreen : MonoBehaviour
         Refresh();
     }
 
-    private void BuyNextCar()
+    private void BuyShownCar()
     {
-        CarSpec next = NextCarToBuy();
-        if (next != null && career.Profile.TryBuyCar(next, career.CarUnlocked(next))) ProfileStore.Save();
+        CarSpec shown = CarForSale(out _);
+        if (shown != null && career.Profile.TryBuyCar(shown, career.CarUnlocked(shown)))
+        {
+            ProfileStore.Save();
+            saleIndex = career.SuggestedCarIndex();
+        }
+        Refresh();
+    }
+
+    private void ShowNextCarForSale()
+    {
+        saleIndex++;
         Refresh();
     }
 
@@ -194,11 +209,14 @@ public class GarageScreen : MonoBehaviour
         Refresh();
     }
 
-    private CarSpec NextCarToBuy()
+    // The list shrinks when a car is bought here or in the store, so the index wraps on every read.
+    private CarSpec CarForSale(out int count)
     {
-        foreach (CarSpec c in career.Catalog.Cars)
-            if (!career.Profile.OwnedCars.Contains(c.Id)) return c;
-        return null;
+        List<CarSpec> cars = career.CarsForSale();
+        count = cars.Count;
+        if (count == 0) return null;
+        saleIndex %= count;
+        return cars[saleIndex];
     }
 
     private RivalSpec BossBefore(CarSpec car) => career.Catalog.Rivals[car.Tier * Catalog.RivalsPerTier - 1];

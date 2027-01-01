@@ -20,7 +20,7 @@ public static class Tuning
     public const float NitroCapacityPerLevel  = 10f;
 
     private static readonly int[]   BaseCost  = { 300, 600, 1000, 1600, 2500 };
-    private static readonly float[] TierScale = { 1f, 3f, 8f, 18f };
+    private static readonly float[] TierScale = { 1f, 3f, 8f, 18f, 30f };
 
     public static CarStats Compute(CarSpec car, int[] levels)
     {
@@ -37,6 +37,7 @@ public static class Tuning
             AutoShiftTime   = StockAutoShiftTime * shift,
             NitroBoost      = StockNitroBoost + NitroBoostPerLevel * nitro,
             NitroCapacity   = StockNitroCapacity + NitroCapacityPerLevel * nitro,
+            Drivetrain      = car.Drivetrain,
         };
     }
 

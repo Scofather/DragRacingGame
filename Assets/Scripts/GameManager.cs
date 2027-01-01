@@ -95,6 +95,16 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
+        // One-time cleanup of the pre-refactor best time. It was stored under the bare key; best
+        // times are now kept per grip + gearbox (see BestKey), so that orphaned value is never read
+        // again. It can't be attributed to a setup, so drop it instead of leaving it on old installs.
+        // DeleteKey matches the exact key, so the "BestQuarterMile_<grip>_<gearbox>" entries are safe.
+        if (PlayerPrefs.HasKey(BestTimeKey))
+        {
+            PlayerPrefs.DeleteKey(BestTimeKey);
+            PlayerPrefs.Save();
+        }
+
         gearbox     = Mathf.Clamp(PlayerPrefs.GetInt(GearboxKey, 0), 0, GearboxNames.Length - 1);
         launchIndex = Mathf.Clamp(PlayerPrefs.GetInt(LaunchKey, 2), 0, LaunchRPMs.Length - 1);
         if (brakeSystem == null && car != null) brakeSystem = car.GetComponent<BrakeSystem>();

@@ -5,7 +5,7 @@ earns money from ads and purchases. Record each one here before committing it.
 
 | Asset | Source (store page) | Licence | Bought / downloaded | Used for |
 |-------|---------------------|---------|---------------------|----------|
-| Rally hatchback (`Resources/Cars/street_coupe.fbx`) | Original model made for this game in Blender | Own work | 2026-12-31 | Street Coupe |
+| Rally hatchback (`Resources/Cars/street_coupe.fbx`) | Original model made for this game in Blender | Own work | 2026-12-31 | Street Coupe, Vortex GT-4 |
 
 ## Car models
 

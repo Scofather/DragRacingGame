@@ -18,7 +18,7 @@ public sealed partial class Catalog
     // the rivals are built one tier per CarIds entry. The Aether's tier opens after the last boss.
     private static CarSpec[] ApexCars() => new[]
     {
-        new CarSpec("vortex_gt4", "Vortex GT-4", 0, 1500, 1650f, 86f, 1.89f, null,
+        new CarSpec("vortex_gt4", "Vortex GT-4", 0, 1500, 1860f, 86f, 1.98f, "Cars/street_coupe", // borrows the hatchback until it has a model
             DrivetrainSpec.RoadCar(1290f, 0.31f, 2.15f, 0.315f, 950f, 7600f, 5400f, 6650f, 7250f, 3.92f,
                 3.38f, 2.12f, 1.48f, 1.12f, 0.89f, 0.74f)),
         new CarSpec("kurogane_kx", "Kurogane KX", 1, 6000, 2100f, 96f, 1.88f, null,
@@ -74,6 +74,7 @@ public sealed partial class Catalog
     {
         { 4, "vortex_gt4" }, { 24, "monarch_rs8" }, { 34, "nordic_680" },
     };
+    private const int StockCarRival = 4; // Viper Jax's Vortex is quick enough for that rung without upgrades
 
     public static readonly Catalog Default = BuildDefault();
 
@@ -91,14 +92,15 @@ public sealed partial class Catalog
             {
                 bool boss = r == RivalsPerTier - 1;
                 float k = r / (float)(RivalsPerTier - 2);
+                int i = t * RivalsPerTier + r;
                 var levels = new int[5];
-                for (int pt = 0; pt < RivalPoints[r]; pt++)
+                int points = i == StockCarRival ? 0 : RivalPoints[r];
+                for (int pt = 0; pt < points; pt++)
                 {
                     int kind = (int)PointOrder[pt % PointOrder.Length];
                     levels[kind] = Math.Min(Tuning.MaxLevel, levels[kind] + 1);
                 }
                 int reward = boss ? BossReward[t] : (int)Math.Round(RewardBase[t] * (1f + RewardStepPerRung * r));
-                int i = t * RivalsPerTier + r;
                 string carId = CrewCars.TryGetValue(i, out string crewCar) ? crewCar : CarIds[t];
                 rivals.Add(new RivalSpec("rival_" + i, RivalNames[i], carId, levels,
                     RivalSkill[i],

@@ -154,7 +154,7 @@ public class GarageScreen : MonoBehaviour
         }
         else if (!career.CarUnlocked(next))
         {
-            shopText.text = next.Name.ToUpperInvariant() + "\nBEAT " + BossBefore(next).Name.ToUpperInvariant() + " TO UNLOCK";
+            shopText.text = next.Name.ToUpperInvariant() + "\nBEAT " + BossBefore(next).Name.ToUpperInvariant(); // the button says LOCKED
             shopButtonText.text = "LOCKED";
             SetEnabled(shopButton, false);
         }

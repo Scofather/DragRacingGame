@@ -49,6 +49,12 @@ public class CatalogTests
     }
 
     [Test]
+    public void VortexBorrowsTheHatchbackModel() // its tier's rivals have a real model, so boxes would stand out
+    {
+        Assert.That(C.Car("vortex_gt4").ModelPath, Is.EqualTo(C.Car("street_coupe").ModelPath));
+    }
+
+    [Test]
     public void AetherUnlocksAfterTheLastBoss()
     {
         int tier = C.Car("aether_v12").Tier;
@@ -102,6 +108,12 @@ public class CatalogTests
         Assert.That(r.Name, Is.EqualTo(name));
         Assert.That(r.CarId, Is.EqualTo(carId));
         Assert.That(r.Skill, Is.EqualTo(skill));
+    }
+
+    [Test]
+    public void ViperJaxDrivesAStockVortex() // it beats an upgraded Coupe as it is
+    {
+        Assert.That(C.Rivals[4].Levels, Is.All.EqualTo(0));
     }
 
     [Test]

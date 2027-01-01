@@ -181,6 +181,16 @@ static class Ladder
             float ta = RivalAverage(a, RivalStats(c, a)), tb = RivalAverage(b, RivalStats(c, b));
             Record(check, tb < ta, $"rival {i} {b.Name} is faster than rival {i - 1} ({tb.ToString("F3", inv)} < {ta.ToString("F3", inv)})");
         }
+        // Paying more within a tier buys a faster car, whoever drives it.
+        foreach (var dear in c.Cars)
+            foreach (var cheap in c.Cars.Where(o => o.Tier == dear.Tier && o.Price < dear.Price))
+                foreach (int level in new[] { 0, 1, 3, 5 })
+                {
+                    var levels = new[] { level, level, level, level, 0 };
+                    CarStats a = Tuning.Compute(dear, levels), b = Tuning.Compute(cheap, levels);
+                    float good = Good(b, 1f) - Good(a, 1f), skilled = Skilled(b, 1f) - Skilled(a, 1f);
+                    Record(check, good > 0f && skilled > 0f, $"{dear.Name} beats {cheap.Name} at level {level} (good by {good.ToString("F2", inv)}s, skilled by {skilled.ToString("F2", inv)}s)");
+                }
         return failures - before;
     }
 

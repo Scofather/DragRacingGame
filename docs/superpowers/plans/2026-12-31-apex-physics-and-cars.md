@@ -102,7 +102,7 @@ Append these after the four existing cars, in this order:
 
 | ID | Name | Tier | Price | Torque | Top speed (m/s) | Grip |
 |---|---|---|---|---|---|---|
-| `vortex_gt4` | Vortex GT-4 | 0 | 1,500 | 1650 | 86 | 1.89 |
+| `vortex_gt4` | Vortex GT-4 | 0 | 1,500 | 1860 | 86 | 1.98 |
 | `kurogane_kx` | Kurogane KX | 1 | 6,000 | 2100 | 96 | 1.88 |
 | `monarch_rs8` | Monarch RS-8 | 2 | 20,000 | 2540 | 123 | 2.87 |
 | `nordic_680` | Nordic 680 | 3 | 55,000 | 2640 | 131 | 2.56 |
@@ -130,7 +130,7 @@ Same positions, rival IDs, levels, reactions and rewards. Only name, car and ski
 
 | Position | Now | Becomes | Car | Skill |
 |---|---|---|---|---|
-| 4 | Tango | Viper Jax | `vortex_gt4` | 0.43 |
+| 4 | Tango | Viper Jax | `vortex_gt4` (stock, no upgrades) | 0.43 |
 | 24 | Marlow | Rook Sterling | `monarch_rs8` | 0.42 |
 | 34 | Mirage | Astrid Vance | `nordic_680` | 0.42 |
 
@@ -164,7 +164,7 @@ Rename rival 2 "Rook" to "Rune" and rival 38 "Sterling" to "Argent", so neither 
 - [ ] **Step 4:** On a phone, every shop row is on screen and the "▶" button works.
 - [ ] **Step 5:** Commit: `Document the new cars`.
 
-All nine cars use the built-in block shapes until models exist. That is how the four original cars look today.
+The Street Coupe has a model (the rally hatchback) and the Vortex borrows it. The other seven cars use the built-in block shapes until models exist.
 
 ## Later plans, in order
 

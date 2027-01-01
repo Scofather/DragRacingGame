@@ -37,6 +37,7 @@ public static class Tuning
             AutoShiftTime   = StockAutoShiftTime * shift,
             NitroBoost      = StockNitroBoost + NitroBoostPerLevel * nitro,
             NitroCapacity   = StockNitroCapacity + NitroCapacityPerLevel * nitro,
+            Drivetrain      = car.Drivetrain,
         };
     }
 

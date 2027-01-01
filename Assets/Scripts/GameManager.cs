@@ -639,7 +639,8 @@ public class GameManager : MonoBehaviour
         if (rpmFill == null || car == null) return;
         Color c = rpmFillColor;
         if (car.OnLimiter && carMoved)                                       c = Red;
-        else if (car.isManual && carMoved && car.WheelRPM >= car.PerfectShiftRPM) c = Green;
+        else if (car.isManual && carMoved && car.WheelRPM >= car.PerfectShiftRPM
+                 && car.WheelRPM <= car.PerfectShiftMaxRPM)                  c = Green;
         rpmFill.color = c;
     }
 

@@ -8,9 +8,11 @@ public struct CarStats
     public float AutoShiftTime;
     public float NitroBoost;
     public float NitroCapacity;
+    public DrivetrainSpec Drivetrain; // null = DrivetrainSpec.Standard
 
     public void ApplyTo(DragDrivetrain d)
     {
+        (Drivetrain ?? DrivetrainSpec.Standard).ApplyTo(d);
         d.maxTorque       = MaxTorque;
         d.maxVelocity     = MaxVelocity;
         d.tyreGrip        = TyreGrip;

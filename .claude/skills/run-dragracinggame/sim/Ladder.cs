@@ -49,7 +49,7 @@ static class Ladder
     // AIOpponent.Configure + Stage with the random parts at their average.
     public static float RivalAverage(RivalSpec r, CarStats s)
     {
-        float launch = Math.Clamp(Ideal(s, r.WeatherGrip) + (1 - r.Skill) * 1650f, 1500f, 7500f);
+        float launch = Math.Clamp(Ideal(s, r.WeatherGrip) + (1 - r.Skill) * 1650f, 1500f, s.Drivetrain.MaxRPM - 500f);
         return Run(s, r.WeatherGrip, Lerp(0.8f, 0.96f, r.Skill), launch, Lerp(1f, 0.6f, r.Skill), r.Reaction);
     }
 
@@ -59,8 +59,8 @@ static class Ladder
         float U(float a, float b) => a + (b - a) * (float)rng.NextDouble();
         float bias = Math.Clamp(1f + U(-0.05f, 0.05f), 0.7f, 1.2f);
         float reaction = Math.Max(0.05f, r.Reaction + U(-0.08f, 0.08f));
-        float shift = Lerp(0.8f, 0.96f, r.Skill) + U(-150f, 150f) / 8000f;
-        float launch = Math.Clamp(Ideal(s, r.WeatherGrip, bias) + (1 - r.Skill) * U(800f, 2500f), 1500f, 7500f);
+        float shift = Lerp(0.8f, 0.96f, r.Skill) + U(-150f, 150f) / s.Drivetrain.MaxRPM;
+        float launch = Math.Clamp(Ideal(s, r.WeatherGrip, bias) + (1 - r.Skill) * U(800f, 2500f), 1500f, s.Drivetrain.MaxRPM - 500f);
         return Run(s, r.WeatherGrip, shift, launch, Lerp(1f, 0.6f, r.Skill), reaction, bias);
     }
 

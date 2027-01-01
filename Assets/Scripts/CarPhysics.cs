@@ -5,16 +5,12 @@ public class CarPhysics : MonoBehaviour
 {
     [Header("Engine")]
     public float maxTorque = 2000f;
-    public float[] gearRatios = { 3.5f, 2.5f, 1.8f, 1.3f, 1.0f, 0.8f };
     public float currentRPM = 0f;
     public int currentGear = 1;
-    public float maxRPM = 8000f;
 
     [Header("Physics")]
-    public float mass = 1500f;
     [Tooltip("Tyre grip multiplier, set by WeatherSystem: 1 sunny, 0.8 rain, 0.6 snow.")]
     public float frictionCoefficient = 1.0f;
-    public float dragCoefficient = 0.5f;
     public float maxVelocity = 100f;
 
     [Header("Launch & Traction")]
@@ -27,7 +23,6 @@ public class CarPhysics : MonoBehaviour
     public bool isManual = false;
     public float manualShiftTime = 0.2f;
     public float autoShiftTime = 0.35f;
-    public float autoShiftRPM = 6900f;
 
     [Header("State")]
     public float velocity = 0f;
@@ -54,9 +49,12 @@ public class CarPhysics : MonoBehaviour
     public bool  IsShifting       => drivetrain.IsShifting;
     public bool  OnLimiter        => drivetrain.OnLimiter;
     public float WheelRPM         => drivetrain.WheelRPM;
-    public float PerfectShiftRPM  => drivetrain.perfectShiftFraction * maxRPM;
+    public float maxRPM             => spec.MaxRPM;
+    public float PerfectShiftRPM    => spec.PerfectShiftRPM;
+    public float PerfectShiftMaxRPM => spec.PerfectShiftMaxRPM;
 
     private readonly DragDrivetrain drivetrain = new DragDrivetrain();
+    private DrivetrainSpec spec = DrivetrainSpec.Standard; // this car's gears, weight, redline and torque curve
 
     private void Awake()
     {
@@ -101,6 +99,7 @@ public class CarPhysics : MonoBehaviour
     /// <summary>Sets the car's upgraded numbers. Call before AIOpponent/NitroBoost capture their base values.</summary>
     public void ApplyStats(CarStats s)
     {
+        spec            = s.Drivetrain ?? DrivetrainSpec.Standard;
         maxTorque       = s.MaxTorque;
         maxVelocity     = s.MaxVelocity;
         tyreGrip        = s.TyreGrip;
@@ -118,11 +117,8 @@ public class CarPhysics : MonoBehaviour
     // Nitro, the AI's difficulty and the weather change these fields at runtime, so copy them every step.
     private void SyncSettings()
     {
+        spec.ApplyTo(drivetrain);
         drivetrain.maxTorque       = maxTorque;
-        drivetrain.gearRatios      = gearRatios;
-        drivetrain.maxRPM          = maxRPM;
-        drivetrain.mass            = mass;
-        drivetrain.dragCoefficient = dragCoefficient;
         drivetrain.maxVelocity     = maxVelocity;
         drivetrain.tyreGrip        = tyreGrip;
         drivetrain.gripMultiplier  = frictionCoefficient;
@@ -130,7 +126,6 @@ public class CarPhysics : MonoBehaviour
         drivetrain.manual          = isManual;
         drivetrain.manualShiftTime = manualShiftTime;
         drivetrain.autoShiftTime   = autoShiftTime;
-        drivetrain.autoShiftRPM    = autoShiftRPM;
     }
 
     private void UpdateEffects()

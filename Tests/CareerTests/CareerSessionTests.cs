@@ -169,4 +169,51 @@ public class CareerSessionTests
         Assert.That(Catalog.TierUnlocked(1, Catalog.RivalsPerTier - 1), Is.False);
         Assert.That(Catalog.TierUnlocked(1, Catalog.RivalsPerTier), Is.True);
     }
+
+    private static CareerSession DefaultSession(out PlayerProfile p)
+    {
+        p = PlayerProfile.NewGame(Catalog.Default.Cars[0]);
+        return new CareerSession(Catalog.Default, p);
+    }
+
+    private static List<string> ForSale(CareerSession s) => s.CarsForSale().ConvertAll(c => c.Id);
+
+    [Test]
+    public void CarsForSaleGoByTierThenCatalogOrder()
+    {
+        var s = DefaultSession(out _);
+        Assert.That(ForSale(s), Is.EqualTo(new[] { "vortex_gt4", "kestrel_r", "kurogane_kx", "ironclad_gt",
+            "monarch_rs8", "halcyon_x", "nordic_680", "aether_v12" }));
+    }
+
+    [Test]
+    public void CarsForSaleSkipsOwnedCars()
+    {
+        var s = DefaultSession(out var p);
+        foreach (CarSpec c in s.Catalog.Cars) if (c.Id != "nordic_680") p.GiveCar(c);
+        Assert.That(ForSale(s), Is.EqualTo(new[] { "nordic_680" }));
+        p.GiveCar(s.Catalog.Car("nordic_680"));
+        Assert.That(s.CarsForSale(), Is.Empty);
+    }
+
+    [Test]
+    public void SkippingACarStillOffersTheNext()
+    {
+        var s = DefaultSession(out var p);
+        p.GiveCar(s.Catalog.Car("kurogane_kx"));
+        Assert.That(ForSale(s), Does.Contain("kestrel_r").And.Contain("ironclad_gt").And.Contain("monarch_rs8"));
+    }
+
+    [Test]
+    public void GarageSuggestsTheNextTiersCar()
+    {
+        var s = DefaultSession(out var p);
+        Assert.That(s.CarsForSale()[s.SuggestedCarIndex()].Id, Is.EqualTo("kestrel_r"));
+        p.GiveCar(s.Catalog.Car("kurogane_kx"));
+        p.TrySelectCar("kurogane_kx");
+        Assert.That(s.CarsForSale()[s.SuggestedCarIndex()].Id, Is.EqualTo("ironclad_gt"));
+        p.GiveCar(s.Catalog.Car("aether_v12"));
+        p.TrySelectCar("aether_v12");
+        Assert.That(s.SuggestedCarIndex(), Is.EqualTo(0)); // nothing above it
+    }
 }

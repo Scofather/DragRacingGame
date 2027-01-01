@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 
 public class ProductsTests
@@ -129,5 +130,27 @@ public class ProductsTests
         Assert.That(Products.AllIds(Catalog.Default), Is.EquivalentTo(new[] { "remove_ads", "cash_small", "cash_medium", "cash_large",
             "starter_pack", "car_kestrel_r", "car_ironclad_gt", "car_halcyon_x",
             "car_kurogane_kx", "car_monarch_rs8", "car_nordic_680", "car_aether_v12" }));
+    }
+
+    private static List<string> CarOffers(PlayerProfile p) =>
+        Products.Offered(p, Catalog.Default).FindAll(id => id.StartsWith(Products.CarPrefix));
+
+    [Test]
+    public void ShopNeverShowsMoreThanThreeCars() // the panel has room for eight rows
+    {
+        var p = PlayerProfile.NewGame(Catalog.Default.Cars[0]);
+        p.LadderIndex = 40;
+        Assert.That(CarOffers(p).Count, Is.EqualTo(3));
+        Assert.That(Products.Offered(p, Catalog.Default).Count, Is.LessThanOrEqualTo(8));
+    }
+
+    [Test]
+    public void ShopOffersTheHighestUnlockedCarsFirst()
+    {
+        var p = PlayerProfile.NewGame(Catalog.Default.Cars[0]);
+        p.LadderIndex = 40;
+        Assert.That(CarOffers(p), Is.EqualTo(new[] { "car_aether_v12", "car_halcyon_x", "car_nordic_680" }));
+        p.LadderIndex = 20;
+        Assert.That(CarOffers(p), Is.EqualTo(new[] { "car_ironclad_gt", "car_monarch_rs8", "car_kestrel_r" }));
     }
 }

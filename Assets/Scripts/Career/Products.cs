@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 /// <summary>What real-money purchases give. Every purchase is granted once per store transaction, so a
 /// callback the store repeats (or one replayed after the app died mid-purchase) pays only once.</summary>
@@ -13,6 +14,7 @@ public static class Products
 
     public const int CashSmallAmount = 5000, CashMediumAmount = 30000, CashLargeAmount = 150000;
     public const int StarterPackCash = 20000;
+    public const int MaxCarOffers = 3; // the shop panel has room for eight rows
 
     /// <summary>The key a purchase is granted once under: the store's transaction ID, or, if the store
     /// sent none, one made from the receipt. Null when there is neither, so nothing is granted.</summary>
@@ -55,15 +57,16 @@ public static class Products
         return true;
     }
 
-    /// <summary>The shop's list, in display order, for where the player is now.</summary>
+    /// <summary>The shop's list, in display order, for where the player is now. Of the cars, only the
+    /// best few they can use.</summary>
     public static List<string> Offered(PlayerProfile p, Catalog c)
     {
         var list = new List<string>();
         if (!p.RemoveAds) list.Add(RemoveAds);
         if (!p.StarterPackBought && p.LadderIndex >= Catalog.RivalsPerTier) list.Add(StarterPack);
-        foreach (CarSpec car in c.Cars)
-            if (car.Tier >= 1 && Catalog.TierUnlocked(car.Tier, p.LadderIndex) && !p.OwnedCars.Contains(car.Id))
-                list.Add(CarPrefix + car.Id);
+        list.AddRange(c.Cars
+            .Where(car => car.Tier >= 1 && Catalog.TierUnlocked(car.Tier, p.LadderIndex) && !p.OwnedCars.Contains(car.Id))
+            .OrderByDescending(car => car.Tier).Take(MaxCarOffers).Select(car => CarPrefix + car.Id));
         list.Add(CashSmall); list.Add(CashMedium); list.Add(CashLarge);
         return list;
     }

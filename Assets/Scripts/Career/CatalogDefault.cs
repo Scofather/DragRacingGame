@@ -51,10 +51,10 @@ public sealed partial class Catalog
     // player holding full throttle, so the ladder gets harder through the rivals' upgrades.
     private static readonly float[] RivalSkill =
     {
-        0.45f, 0.45f, 0.41f, 0.42f, 0.41f, 0.37f, 0.37f, 0.38f, 0.38f, 0.40f,
+        0.45f, 0.45f, 0.41f, 0.42f, 0.43f, 0.37f, 0.37f, 0.38f, 0.38f, 0.40f,
         0.47f, 0.46f, 0.46f, 0.44f, 0.43f, 0.43f, 0.41f, 0.37f, 0.37f, 0.40f,
-        0.49f, 0.42f, 0.45f, 0.39f, 0.38f, 0.38f, 0.44f, 0.38f, 0.37f, 0.43f,
-        0.45f, 0.51f, 0.44f, 0.47f, 0.46f, 0.48f, 0.41f, 0.42f, 0.42f, 0.52f,
+        0.49f, 0.42f, 0.45f, 0.39f, 0.42f, 0.38f, 0.44f, 0.38f, 0.37f, 0.43f,
+        0.45f, 0.51f, 0.44f, 0.47f, 0.42f, 0.48f, 0.41f, 0.42f, 0.42f, 0.52f,
     };
     private const float RivalReactionFirst = 0.32f, RivalReactionLast = 0.26f;
     // Bosses: a good player at equal upgrades wins about a quarter of races; perfect shifting or one
@@ -63,10 +63,16 @@ public sealed partial class Catalog
 
     private static readonly string[] RivalNames =
     {
-        "Dusty", "Pip", "Rook", "Moxie", "Tango", "Slate", "Juno", "Brisk", "Vex", "Old Man Harrow",
+        "Dusty", "Pip", "Rune", "Moxie", "Viper Jax", "Slate", "Juno", "Brisk", "Vex", "Old Man Harrow",
         "Flint", "Sable", "Nova", "Quill", "Ember", "Rivet", "Lark", "Cinder", "Wren", "Madame Kestler",
-        "Bolt", "Onyx", "Talon", "Jinx", "Marlow", "Sorrel", "Pike", "Vesper", "Dax", "The Foundry Twins",
-        "Ash", "Corvid", "Halo", "Ricochet", "Mirage", "Zephyr", "Grail", "Nyx", "Sterling", "Queen Aurelia",
+        "Bolt", "Onyx", "Talon", "Jinx", "Rook Sterling", "Sorrel", "Pike", "Vesper", "Dax", "The Foundry Twins",
+        "Ash", "Corvid", "Halo", "Ricochet", "Astrid Vance", "Zephyr", "Grail", "Nyx", "Argent", "Queen Aurelia",
+    };
+
+    // Apex Shift's crew race their own cars; every other rival drives their tier's original car.
+    private static readonly Dictionary<int, string> CrewCars = new Dictionary<int, string>
+    {
+        { 4, "vortex_gt4" }, { 24, "monarch_rs8" }, { 34, "nordic_680" },
     };
 
     public static readonly Catalog Default = BuildDefault();
@@ -93,7 +99,8 @@ public sealed partial class Catalog
                 }
                 int reward = boss ? BossReward[t] : (int)Math.Round(RewardBase[t] * (1f + RewardStepPerRung * r));
                 int i = t * RivalsPerTier + r;
-                rivals.Add(new RivalSpec("rival_" + i, RivalNames[i], CarIds[t], levels,
+                string carId = CrewCars.TryGetValue(i, out string crewCar) ? crewCar : CarIds[t];
+                rivals.Add(new RivalSpec("rival_" + i, RivalNames[i], carId, levels,
                     RivalSkill[i],
                     boss ? BossReaction[t] : RivalReactionFirst + (RivalReactionLast - RivalReactionFirst) * k,
                     1f, boss, reward));

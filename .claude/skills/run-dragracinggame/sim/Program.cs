@@ -37,6 +37,11 @@ else if (mode == "selftest")
         if (!ok) failed++;
     }
     Ladder.Check(Catalog.Default, Check);
+    // The simulated player buys the first car of each tier, so list the Apex cars first to check that career too.
+    var d = Catalog.Default;
+    var apexFirst = d.Cars.Take(1).Concat(d.Cars.Skip(1)
+        .OrderBy(c => c.Tier).ThenBy(c => c.Drivetrain == DrivetrainSpec.Standard)).ToList();
+    Ladder.Check(new Catalog(apexFirst, d.Rivals), (ok, what) => Check(ok, "apex cars: " + what));
     Console.WriteLine(failed == 0 ? "SELFTEST OK" : $"SELFTEST FAILED ({failed})");
     return failed == 0 ? 0 : 1;
 }

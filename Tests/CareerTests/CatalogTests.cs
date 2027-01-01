@@ -92,4 +92,27 @@ public class CatalogTests
             Assert.That(r.Levels, Has.All.InRange(0, Tuning.MaxLevel), r.Id);
         }
     }
+
+    [TestCase(4, "Viper Jax", "vortex_gt4", 0.43f)]
+    [TestCase(24, "Rook Sterling", "monarch_rs8", 0.42f)]
+    [TestCase(34, "Astrid Vance", "nordic_680", 0.42f)]
+    public void CrewBossesDriveApexCars(int position, string name, string carId, float skill)
+    {
+        RivalSpec r = C.Rivals[position];
+        Assert.That(r.Name, Is.EqualTo(name));
+        Assert.That(r.CarId, Is.EqualTo(carId));
+        Assert.That(r.Skill, Is.EqualTo(skill));
+    }
+
+    [Test]
+    public void NoOtherRivalSharesRookSterlingsNames()
+    {
+        Assert.That(C.Rivals.Select(r => r.Name), Has.None.EqualTo("Rook").And.None.EqualTo("Sterling"));
+    }
+
+    [Test]
+    public void RivalIdsKeepTheirPositions() // saves store progress as a position
+    {
+        for (int i = 0; i < C.Rivals.Count; i++) Assert.That(C.Rivals[i].Id, Is.EqualTo("rival_" + i));
+    }
 }

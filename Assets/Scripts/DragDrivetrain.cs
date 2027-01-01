@@ -13,10 +13,12 @@ public sealed class DragDrivetrain
     public float idleRPM = 1000f;
     public float rpmPerMetrePerSecond = 100f; // engine RPM per m/s per unit of gear ratio
     public float wheelRadius = 0.3f;
+    public float peakTorqueRPM = 0f;          // where this engine peaks; 0 = the shared TorqueCurve
 
     // ── Body ───────────────────────────────────────────────────────────────
     public float mass = 1500f;
     public float dragCoefficient = 0.5f;
+    public float rollingResistance = 0f;      // share of the car's weight
     public float maxVelocity = 100f;
 
     // ── Tyres ──────────────────────────────────────────────────────────────
@@ -36,6 +38,7 @@ public sealed class DragDrivetrain
     public float autoShiftTime = 0.35f;
     public float autoShiftRPM = 6900f;
     public float perfectShiftFraction = 0.92f; // of maxRPM
+    public float perfectShiftMaxFraction = 1f; // past this a shift is only good; 1 = perfect up to the limiter
     public float goodShiftFraction = 0.80f;
     public float limiterGrace = 0.12f;         // seconds on the limiter before a shift counts as late
 
@@ -70,6 +73,17 @@ public sealed class DragDrivetrain
         if (x <= 0.75f)  return Lerp(0.85f, 1.0f, (x - 0.5f) / 0.25f);
         if (x <= 0.9f)   return Lerp(1.0f, 0.97f, (x - 0.75f) / 0.15f);
         return Lerp(0.97f, 0.88f, Math.Min(1f, (x - 0.9f) / 0.1f));
+    }
+
+    /// <summary>This engine's share of peak torque at <paramref name="rpm"/>.</summary>
+    public float TorqueAt(float rpm)
+    {
+        if (peakTorqueRPM <= 0f)  return TorqueCurve(rpm / maxRPM);
+        if (rpm <= idleRPM)       return 0.62f;
+        if (rpm <= peakTorqueRPM)
+            return 0.62f + 0.38f * (float)Math.Sin((rpm - idleRPM) / (peakTorqueRPM - idleRPM) * Math.PI / 2.0);
+        float t = Math.Min(1f, (rpm - peakTorqueRPM) / (maxRPM - peakTorqueRPM));
+        return 1f - 0.16f * t * t;
     }
 
     public void Step(float dt, float throttle)
@@ -107,7 +121,7 @@ public sealed class DragDrivetrain
         {
             float rpm = slipping ? slipRPM : Math.Max(wheelRPM, idleRPM);
             float kick = slipping ? 1f + launchKick * (slipRPM - wheelRPM) / maxRPM : 1f;
-            drive = maxTorque * TorqueCurve(rpm / maxRPM) * kick * throttle * Ratio / wheelRadius;
+            drive = maxTorque * TorqueAt(rpm) * kick * throttle * Ratio / wheelRadius;
         }
 
         float grip = GripForce;
@@ -115,7 +129,8 @@ public sealed class DragDrivetrain
         else if (IsSpinning && drive < grip * regainGripFraction)  IsSpinning = false;
 
         float delivered = IsSpinning ? grip * spinGripFraction : drive;
-        float accel = (delivered - dragCoefficient * velocity * velocity) / mass;
+        float rolling = velocity > 0.05f ? rollingResistance * mass * 9.81f : 0f;
+        float accel = (delivered - dragCoefficient * velocity * velocity - rolling) / mass;
         velocity = Math.Clamp(velocity + accel * dt, 0f, maxVelocity);
 
         if (!manual && gear < gearRatios.Length && shiftTimer <= 0f && WheelRPM >= autoShiftRPM)
@@ -146,6 +161,7 @@ public sealed class DragDrivetrain
     public ShiftGrade Grade(float rpm, float timeOnLimiter)
     {
         if (timeOnLimiter > limiterGrace)            return ShiftGrade.Late;
+        if (perfectShiftMaxFraction < 1f && rpm > perfectShiftMaxFraction * maxRPM) return ShiftGrade.Good;
         if (rpm >= perfectShiftFraction * maxRPM)    return ShiftGrade.Perfect;
         if (rpm >= goodShiftFraction * maxRPM)       return ShiftGrade.Good;
         return ShiftGrade.Early;
@@ -159,7 +175,7 @@ public sealed class DragDrivetrain
         for (float rpm = idleRPM; rpm <= maxRPM; rpm += 100f)
         {
             float kick = 1f + launchKick * rpm / maxRPM;
-            float drive = maxTorque * TorqueCurve(rpm / maxRPM) * kick * ratio / wheelRadius;
+            float drive = maxTorque * TorqueAt(rpm) * kick * ratio / wheelRadius;
             if (drive <= GripForce) best = rpm;
         }
         return best;

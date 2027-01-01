@@ -13,6 +13,28 @@ public sealed partial class Catalog
     private static readonly float[]  CarMaxVel = { 85f, 100f, 115f, 130f };
     private static readonly float[]  CarGrip   = { 1.5f, 1.8f, 2.0f, 2.3f };
 
+    // Apex Shift's cars. Gearing, weight, drag, redline, torque peak and shift window are theirs; torque and
+    // grip are re-rated for this strip with the sim. They go after the four originals and not into CarIds:
+    // the rivals are built one tier per CarIds entry. The Aether's tier opens after the last boss.
+    private static CarSpec[] ApexCars() => new[]
+    {
+        new CarSpec("vortex_gt4", "Vortex GT-4", 0, 1500, 1650f, 86f, 1.89f, null,
+            DrivetrainSpec.RoadCar(1290f, 0.31f, 2.15f, 0.315f, 950f, 7600f, 5400f, 6650f, 7250f, 3.92f,
+                3.38f, 2.12f, 1.48f, 1.12f, 0.89f, 0.74f)),
+        new CarSpec("kurogane_kx", "Kurogane KX", 1, 6000, 2100f, 96f, 1.88f, null,
+            DrivetrainSpec.RoadCar(1410f, 0.29f, 2.18f, 0.328f, 900f, 8000f, 5800f, 7100f, 7650f, 3.72f,
+                3.62f, 2.28f, 1.56f, 1.18f, 0.94f, 0.77f)),
+        new CarSpec("monarch_rs8", "Monarch RS-8", 2, 20000, 2540f, 123f, 2.87f, null,
+            DrivetrainSpec.RoadCar(1520f, 0.28f, 2.24f, 0.335f, 880f, 8400f, 6100f, 7500f, 8050f, 3.58f,
+                3.82f, 2.41f, 1.66f, 1.24f, 0.97f, 0.79f, 0.67f)),
+        new CarSpec("nordic_680", "Nordic 680", 3, 55000, 2640f, 131f, 2.56f, null,
+            DrivetrainSpec.RoadCar(1360f, 0.26f, 2.04f, 0.34f, 1000f, 8900f, 6600f, 7950f, 8550f, 3.45f,
+                3.55f, 2.34f, 1.68f, 1.28f, 1.01f, 0.83f, 0.7f)),
+        new CarSpec("aether_v12", "Aether V12", 4, 120000, 2770f, 142f, 2.75f, null,
+            DrivetrainSpec.RoadCar(1280f, 0.24f, 1.98f, 0.345f, 1100f, 9500f, 7200f, 8600f, 9150f, 3.35f,
+                3.68f, 2.48f, 1.78f, 1.34f, 1.05f, 0.86f, 0.72f)),
+    };
+
     private static readonly int[]    RewardBase = { 250, 900, 2400, 6600 };
     private const float RewardStepPerRung = 0.12f;
     // A boss win pays most of the next car, so beating a boss leads straight to the new car.
@@ -54,6 +76,7 @@ public sealed partial class Catalog
         var cars = new List<CarSpec>();
         for (int t = 0; t < CarIds.Length; t++)
             cars.Add(new CarSpec(CarIds[t], CarNames[t], t, CarPrice[t], CarTorque[t], CarMaxVel[t], CarGrip[t]));
+        cars.AddRange(ApexCars());
 
         var rivals = new List<RivalSpec>();
         for (int t = 0; t < CarIds.Length; t++)

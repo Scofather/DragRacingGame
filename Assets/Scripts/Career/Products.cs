@@ -9,7 +9,7 @@ public static class Products
     public const string CashMedium  = "cash_medium";
     public const string CashLarge   = "cash_large";
     public const string StarterPack = "starter_pack";  // non-consumable, one time
-    public const string CarPrefix   = "car_";          // non-consumable, car_<car id>, tiers 1-3
+    public const string CarPrefix   = "car_";          // non-consumable, car_<car id>, tiers 1-4
 
     public const int CashSmallAmount = 5000, CashMediumAmount = 30000, CashLargeAmount = 150000;
     public const int StarterPackCash = 20000;

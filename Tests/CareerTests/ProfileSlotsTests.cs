@@ -43,6 +43,23 @@ public class ProfileSlotsTests
     }
 
     [Test]
+    public void SaveFromBeforeTheApexCarsLoads()
+    {
+        var store = new MemoryStore();
+        var p = Earned();
+        p.GiveCar(C.Car("kestrel_r"));
+        p.LevelsFor("kestrel_r")[(int)UpgradeKind.Tyres] = 3;
+        store.Set(ProfileSlots.Key, ProfileCodec.Encode(p));
+
+        var loaded = new ProfileSlots(store, C).Load();
+
+        Assert.That(loaded.Cash, Is.EqualTo(4321));
+        Assert.That(loaded.LadderIndex, Is.EqualTo(12));
+        Assert.That(loaded.OwnedCars, Is.EqualTo(new[] { "street_coupe", "kestrel_r" }));
+        Assert.That(loaded.LevelsFor("kestrel_r"), Is.EqualTo(new[] { 0, 0, 3, 0, 0 }));
+    }
+
+    [Test]
     public void UnreadableSaveIsKeptAsideNotOverwritten()
     {
         var store = new MemoryStore();

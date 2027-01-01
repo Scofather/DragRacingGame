@@ -116,9 +116,18 @@ public class ProductsTests
     }
 
     [Test]
+    public void StarterPackStillGivesTheKestrel()
+    {
+        var c = Catalog.Default; var p = PlayerProfile.NewGame(c.Cars[0]);
+        Products.Fulfill(Products.StarterPack, "t1", false, p, c);
+        Assert.That(p.OwnedCars, Is.EqualTo(new[] { "street_coupe", "kestrel_r" }));
+    }
+
+    [Test]
     public void EveryProductIdIsListed()
     {
         Assert.That(Products.AllIds(Catalog.Default), Is.EquivalentTo(new[] { "remove_ads", "cash_small", "cash_medium", "cash_large",
-            "starter_pack", "car_kestrel_r", "car_ironclad_gt", "car_halcyon_x" }));
+            "starter_pack", "car_kestrel_r", "car_ironclad_gt", "car_halcyon_x",
+            "car_kurogane_kx", "car_monarch_rs8", "car_nordic_680", "car_aether_v12" }));
     }
 }

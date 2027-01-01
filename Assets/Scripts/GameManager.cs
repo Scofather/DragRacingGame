@@ -90,11 +90,28 @@ public class GameManager : MonoBehaviour
     private Image  rpmFill;
     private Color  rpmFillColor;
 
+    // ── Presentation polish (camera feel + HUD juice; no effect on physics or balance) ──
+    private Camera cam;               // main camera, parented to the car
+    private float  baseFov;           // resting field of view, captured at startup
+    private float  fovKick;           // transient FOV bump (launch / nitro), decays each frame
+    private float  shownSpeed;        // eased speed readout, so the number rolls instead of snapping
+    private float  gearPunch;         // 1→0 after a shift, drives a scale punch on the gear readout
+    private Vector3 gearBaseScale = Vector3.one;
+    private float  finishAnim;        // 0→1 entrance for the finish card
+    private float  finishET;          // target ET to count the finish readout up to
+    private bool   finishAnimating;   // only a completed run animates the card (not a red-light foul)
+    private RectTransform finishPanelRt;
+    private const float BaseFovFallback = 60f;
+
     public void OnGasPedalDown() => isHoldingGas = true;
     public void OnGasPedalUp()   => isHoldingGas = false;
 
     private void Start()
     {
+        // Render at a steady 60 fps rather than leaving it uncapped (smoother, cooler on phones).
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 60;
+
         // One-time cleanup of the pre-refactor best time. It was stored under the bare key; best
         // times are now kept per grip + gearbox (see BestKey), so that orphaned value is never read
         // again. It can't be attributed to a setup, so drop it instead of leaving it on old installs.
@@ -396,17 +413,18 @@ public class GameManager : MonoBehaviour
                 {
                     carMoved     = true;
                     reactionTime = Time.time - greenTime;
-                    if (cameraShake != null) cameraShake.Kick(0.08f, 0.4f);
+                    if (cameraShake != null) cameraShake.Kick(0.16f, 0.45f);
+                    fovKick = Mathf.Max(fovKick, 7f);   // hard launch snaps the view back
                     Flash(string.Format("REACTION  {0:F3}s", reactionTime), ReactionColor(reactionTime), 1.6f);
                 }
             }
 
             maxSpeed = Mathf.Max(maxSpeed, car.velocity * 3.6f);
 
-            if (speedText != null) speedText.text = Mathf.Round(car.velocity * 3.6f).ToString();
             if (gearText != null)  gearText.text  = car.currentGear.ToString();
             if (rpmBar != null)    rpmBar.value   = car.currentRPM / car.maxRPM;
             UpdateRpmColor();
+            UpdatePresentation(car.velocity * 3.6f, boosting, over);
         }
 
         if (nitroBar != null && nitroBoost != null)
@@ -513,8 +531,13 @@ public class GameManager : MonoBehaviour
 
         if (finishPanel == null) return;
         finishPanel.SetActive(true);
+        // Entrance animation: the card scales in and the ET rolls up from zero (driven in UpdatePresentation).
+        finishPanelRt   = finishPanel.GetComponent<RectTransform>();
+        finishET        = raceTimer.FinalTime;
+        finishAnim      = 0f;
+        finishAnimating = true;
         if (finishTimeText != null)
-            finishTimeText.text = raceTimer.FinalTime.ToString("F2");
+            finishTimeText.text = "0.00";
         if (finishSpeedText != null)
             finishSpeedText.text = string.Format("REACTION {0:F3}s   •   TOP SPEED {1} km/h", reactionTime, Mathf.Round(maxSpeed));
         if (finishBestText != null)
@@ -565,7 +588,9 @@ public class GameManager : MonoBehaviour
     private void OnShifted(ShiftGrade grade)
     {
         if (grade == ShiftGrade.Perfect) perfectShifts++;
-        if (cameraShake != null) cameraShake.Kick(grade == ShiftGrade.Perfect ? 0.05f : 0.03f, 0.25f);
+        if (cameraShake != null) cameraShake.Kick(grade == ShiftGrade.Perfect ? 0.07f : 0.04f, 0.25f);
+        gearPunch = 1f;                                              // scale-punch the gear readout
+        if (grade == ShiftGrade.Perfect) fovKick = Mathf.Max(fovKick, 4f);
         switch (grade)
         {
             case ShiftGrade.Perfect: Flash("PERFECT SHIFT", Green, 0.9f); break;
@@ -638,10 +663,54 @@ public class GameManager : MonoBehaviour
     {
         if (rpmFill == null || car == null) return;
         Color c = rpmFillColor;
-        if (car.OnLimiter && carMoved)                                       c = Red;
+        if (car.OnLimiter && carMoved)
+        {
+            // Flashing shift light at the redline — reads as "shift now" at a glance.
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 32f);
+            c = Color.Lerp(Red, Color.white, pulse * 0.6f);
+        }
         else if (car.isManual && carMoved && car.WheelRPM >= car.PerfectShiftRPM
                  && car.WheelRPM <= car.PerfectShiftMaxRPM)                  c = Green;
         rpmFill.color = c;
+    }
+
+    // Camera feel and HUD juice. Pure presentation: it never touches physics, timing, rewards or balance.
+    private void UpdatePresentation(float speedKmh, bool boosting, bool over)
+    {
+        float dt = Mathf.Max(0f, Time.deltaTime);
+
+        // Speed readout rolls toward the real value instead of snapping digit-to-digit.
+        float rollRate = Mathf.Max(140f, Mathf.Abs(speedKmh - shownSpeed) * 14f);
+        shownSpeed = Mathf.MoveTowards(shownSpeed, speedKmh, rollRate * dt);
+        if (speedText != null) speedText.text = Mathf.Round(shownSpeed).ToString();
+
+        // Gear readout scale-punch after a shift, decaying back to rest.
+        if (gearPunch > 0f) gearPunch = Mathf.Max(0f, gearPunch - dt * 4f);
+        if (gearText != null)
+            gearText.rectTransform.localScale = gearBaseScale * (1f + 0.35f * gearPunch);
+
+        // Dynamic field of view: the view eases wider as speed climbs, with a transient kick on
+        // launch and under nitro, so speed reads on screen — the car's handling is untouched.
+        if (cam != null && baseFov > 1f)
+        {
+            fovKick = Mathf.Max(0f, fovKick - dt * 12f);
+            if (boosting) fovKick = Mathf.Max(fovKick, 5f);
+            float speedSpan = over ? 0f : Mathf.Clamp01(speedKmh / 320f) * 8f;  // up to +8° near top speed
+            float target    = baseFov + speedSpan + fovKick;
+            cam.fieldOfView = Mathf.MoveTowards(cam.fieldOfView, target, 45f * dt);
+        }
+
+        // Finish card entrance: scale in (ease-out) and roll the ET up from zero. Only a completed
+        // run animates — a red-light foul shows its own card without this.
+        if (finishAnimating && finishAnim < 1f)
+        {
+            finishAnim = Mathf.Min(1f, finishAnim + dt * 2.2f);
+            float e = 1f - (1f - finishAnim) * (1f - finishAnim);   // ease-out quad
+            if (finishPanelRt != null)
+                finishPanelRt.localScale = Vector3.one * Mathf.Lerp(0.85f, 1f, e);
+            if (finishTimeText != null)
+                finishTimeText.text = (finishAnim >= 1f ? finishET : Mathf.Lerp(0f, finishET, e)).ToString("F2");
+        }
     }
 
     // ── Runtime UI for scenes built before these controls existed ─────────
@@ -751,12 +820,14 @@ public class GameManager : MonoBehaviour
     // scene already has, rather than looking a shader up by name).
     private void EnsureEffects()
     {
-        Camera cam = Camera.main;
+        cam = Camera.main;
         if (cam != null)
         {
+            baseFov = cam.fieldOfView > 1f ? cam.fieldOfView : BaseFovFallback;
             cameraShake = cam.GetComponent<CameraShake>();
             if (cameraShake == null) cameraShake = cam.gameObject.AddComponent<CameraShake>();
         }
+        if (gearText != null) gearBaseScale = gearText.rectTransform.localScale;
         if (car == null || car.tireSmokeParticles == null || car.tireSmokeParticles.Length == 0 || car.tireSmokeParticles[0] == null)
             return;
         ParticleSystem smoke = car.tireSmokeParticles[0];
